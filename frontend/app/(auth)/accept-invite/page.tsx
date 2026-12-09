@@ -9,6 +9,16 @@ import {Label} from '@/components/ui/label';
 import {inviteApi} from '@/lib/api/inviteApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 
+// Mirrors the backend password rules and the kit's friendly messages.
+function getPasswordRuleError(p: string) {
+  if (p.length < 8) return 'Password must be at least 8 characters.';
+  if (!/[A-Z]/.test(p)) return 'Password must contain at least one uppercase letter.';
+  if (!/[a-z]/.test(p)) return 'Password must contain at least one lowercase letter.';
+  if (!/\d/.test(p)) return 'Password must contain at least one digit.';
+  if (!/[^A-Za-z0-9]/.test(p)) return 'Password must contain at least one special character.';
+  return null;
+}
+
 function AcceptInvite() {
   const router = useRouter();
   const token = (useSearchParams().get('token') ?? '').trim();
@@ -36,8 +46,9 @@ function AcceptInvite() {
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (accept.isPending) return;
-    if (password.length < 8) {
-      setErrorMessage('Password must be at least 8 characters.');
+    const ruleError = getPasswordRuleError(password);
+    if (ruleError) {
+      setErrorMessage(ruleError);
       return;
     }
     if (password !== confirmPassword) {
@@ -48,7 +59,11 @@ function AcceptInvite() {
     accept.mutate({token, password});
   };
 
-  if (!token || lookup.isError) {
+  const lookupCode = (lookup.error as {code?: string} | null)?.code;
+  const invalid =
+    !token || lookupCode === 'INVITE_INVALID' || lookupCode === 'INVITE_EXPIRED';
+
+  if (invalid) {
     return (
       <div className="space-y-2">
         <h2 className="text-3xl font-bold tracking-tight">
@@ -56,12 +71,29 @@ function AcceptInvite() {
         </h2>
         <p role="alert" className="text-muted-foreground">
           {token
-            ? getFriendlyErrorMessage(lookup.error, 'Unable to load this invite.')
+            ? getFriendlyErrorMessage(lookup.error, 'This invite is no longer valid.')
             : 'This invite link is incomplete.'}
         </p>
         <p className="text-muted-foreground">
           Ask your manager to send a new invite.
         </p>
+      </div>
+    );
+  }
+
+  if (lookup.isError) {
+    return (
+      <div className="space-y-4">
+        <p role="alert" className="text-muted-foreground">
+          {getFriendlyErrorMessage(lookup.error, 'Unable to load this invite.')}
+        </p>
+        <Button
+          className="rounded-full bg-black"
+          disabled={lookup.isFetching}
+          onClick={() => lookup.refetch()}
+        >
+          Retry
+        </Button>
       </div>
     );
   }

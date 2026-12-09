@@ -29,6 +29,8 @@ export default function TeamPage() {
   const create = useMutation({
     mutationFn: inviteApi.create,
     onSuccess: () => {
+      setFormError(null);
+      setListError(null);
       setFirstName('');
       setLastName('');
       setEmail('');
@@ -41,6 +43,7 @@ export default function TeamPage() {
   const revoke = useMutation({
     mutationFn: inviteApi.revoke,
     onSuccess: () => {
+      setListError(null);
       setConfirmId(null);
       return refresh();
     },
@@ -76,7 +79,10 @@ export default function TeamPage() {
               <Input
                 id="invite-first"
                 value={firstName}
-                onChange={e => setFirstName(e.target.value)}
+                onChange={e => {
+                  setFirstName(e.target.value);
+                  setFormError(null);
+                }}
                 disabled={create.isPending}
                 required
               />
@@ -86,7 +92,10 @@ export default function TeamPage() {
               <Input
                 id="invite-last"
                 value={lastName}
-                onChange={e => setLastName(e.target.value)}
+                onChange={e => {
+                  setLastName(e.target.value);
+                  setFormError(null);
+                }}
                 disabled={create.isPending}
                 required
               />
@@ -98,7 +107,10 @@ export default function TeamPage() {
               id="invite-email"
               type="email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={e => {
+                setEmail(e.target.value);
+                setFormError(null);
+              }}
               disabled={create.isPending}
               required
             />
@@ -172,7 +184,10 @@ export default function TeamPage() {
                     variant="outline"
                     size="sm"
                     className="rounded-full"
-                    onClick={() => setConfirmId(null)}
+                    onClick={() => {
+                      setConfirmId(null);
+                      setListError(null);
+                    }}
                   >
                     Cancel
                   </Button>
