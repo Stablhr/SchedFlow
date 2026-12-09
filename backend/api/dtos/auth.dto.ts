@@ -16,7 +16,8 @@ export const registerDto = z.object({
   lastName: z.string().min(1),
   email: z.string().email(),
   password: passwordSchema,
-  username: z.string().min(1)
+  username: z.string().min(1),
+  workspaceName: z.string().trim().min(1).max(80)
 });
 
 export const verifyDto = z.object({

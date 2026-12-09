@@ -1,8 +1,10 @@
 import bcrypt from 'bcrypt';
+import {Types} from 'mongoose';
 import jwt from 'jsonwebtoken';
 import {randomUUID} from 'crypto';
 import {env} from '../config/env';
 import {userRepository} from '../repositories/user.repository';
+import {workspaceRepository} from '../repositories/workspace.repository';
 import {adminRepository} from '../repositories/admin.repository';
 import {refreshSessionRepository} from '../repositories/refreshSession.repository';
 import {ApiError} from '../utils/error';
@@ -88,6 +90,7 @@ export const authService = {
     email: string;
     password: string;
     username: string;
+    workspaceName: string;
   }) {
     const [existingEmail] = await Promise.all([
       userRepository.findByEmail(data.email)
@@ -102,16 +105,35 @@ export const authService = {
       const verificationCode = generateVerificationCode();
       const verificationExpiry = getVerificationExpiry(10);
 
-      const user = await userRepository.create({
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email,
-        passwordHash,
-        username: data.username,
-        verificationCode,
-        verificationExpiry,
-        isVerified: false
+      const userId = new Types.ObjectId();
+      const workspaceId = new Types.ObjectId();
+
+      await workspaceRepository.create({
+        _id: workspaceId,
+        name: data.workspaceName,
+        ownerId: userId
       });
+
+      let user;
+      try {
+        user = await userRepository.create({
+          _id: userId,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email,
+          passwordHash,
+          username: data.username,
+          verificationCode,
+          verificationExpiry,
+          isVerified: false,
+          role: 'manager',
+          workspaceId,
+          status: 'active'
+        });
+      } catch (createErr) {
+        await workspaceRepository.deleteById(String(workspaceId));
+        throw createErr;
+      }
 
       const emailTpl = verificationCodeEmailTemplate({
         code: verificationCode,
