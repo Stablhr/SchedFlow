@@ -67,6 +67,16 @@ export function getFriendlyErrorMessage(
         return 'User not found.';
       case 'ACCOUNT_EXISTS':
         return 'An account already exists with this information.';
+      case 'ACCOUNT_DEACTIVATED':
+        return 'Your account has been deactivated. Please contact your manager.';
+      case 'NO_WORKSPACE':
+        return 'Your account is not part of a workspace yet. Please ask your manager for an invite.';
+      case 'ALREADY_INVITED':
+        return 'This person has already been invited.';
+      case 'INVITE_INVALID':
+        return 'This invite link is not valid.';
+      case 'INVITE_EXPIRED':
+        return 'This invite has expired. Please ask for a new one.';
       case 'RATE_LIMIT_EXCEEDED':
         return 'Too many requests. Please wait a moment and try again.';
       case 'NETWORK_ERROR':

@@ -32,6 +32,22 @@ export const authActionLimiter = makeLimiter({
   handler: rateLimitHandler
 });
 
+export const inviteManageLimiter = makeLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: rateLimitHandler
+});
+
+export const invitePublicLimiter = makeLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: rateLimitHandler
+});
+
 export const authReadLimiter = makeLimiter({
   windowMs: 15 * 60 * 1000,
   max: 50,

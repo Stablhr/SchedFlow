@@ -4,7 +4,7 @@ import {useEffect} from 'react';
 import Image from 'next/image';
 import {useRouter} from 'next/navigation';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
-import {getDashboardPath} from '@/lib/auth/redirects';
+import {getHomePath} from '@/lib/auth/redirects';
 import Loading from '../loading';
 
 interface AuthLayoutProps {
@@ -17,7 +17,7 @@ const AuthLayout = ({children}: AuthLayoutProps) => {
 
   useEffect(() => {
     if (!isSuccess) return;
-    router.replace(getDashboardPath(data.user.type));
+    router.replace(getHomePath(data.user));
   }, [data, isSuccess, router]);
 
   if (isLoading || isFetching) return <Loading />;

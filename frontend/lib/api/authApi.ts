@@ -6,6 +6,7 @@ type RegisterRequest = {
   username: string;
   email: string;
   password: string;
+  workspaceName: string;
 };
 
 type RegisterResponse = {
@@ -18,15 +19,23 @@ type LoginResponse = {
     id: string;
     email: string;
     type: 'admin' | 'user';
+    role?: 'manager' | 'employee';
   };
 };
 type LogoutResponse = {message: string};
 
-type MeResponse = {
-  user: {
-    id: string;
-    type: 'admin' | 'user';
-  };
+export type MeResponse = {
+  user:
+    | {id: string; type: 'admin'}
+    | {
+        id: string;
+        type: 'user';
+        role: 'manager' | 'employee';
+        firstName: string;
+        lastName: string;
+        email: string;
+        workspace: {id: string; name: string} | null;
+      };
 };
 
 export async function registerCustomer(data: RegisterRequest) {

@@ -3,7 +3,7 @@
 import {useEffect} from 'react';
 import {useRouter} from 'next/navigation';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
-import {getDashboardPath} from '@/lib/auth/redirects';
+import {getHomePath} from '@/lib/auth/redirects';
 import {isAuthError} from '@/lib/api/isAuthError';
 import Loading from '../loading';
 
@@ -29,7 +29,7 @@ export default function AdminLayout({
     if (!isSuccess) return;
 
     if (data.user.type !== 'admin') {
-      router.replace(getDashboardPath(data.user.type));
+      router.replace(getHomePath(data.user));
     }
   }, [data, isSignedOut, isSuccess, router]);
 

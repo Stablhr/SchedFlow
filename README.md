@@ -112,6 +112,7 @@ Known limitations:
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Your email provider's SMTP settings |
    | `COOKIE_SECURE`, `COOKIE_SAMESITE` | `false` and `strict` locally |
    | `CORS_ORIGINS` | `http://localhost:3000` |
+   | `APP_URL` | Frontend URL used in invite email links; `http://localhost:3000` locally |
    | `SEED_ADMIN_*` | Email, password and name for the first admin |
    | `RATE_LIMIT_ENABLED` | `false` while testing locally, `true` in production |
 
@@ -211,7 +212,7 @@ All routes start with `/api/auth`.
 
 ### Deployment
 
-The backend includes a `vercel.json` and can be deployed on its own. In production, set every backend variable in the hosting dashboard, with `COOKIE_SECURE=true`, `COOKIE_SAMESITE=none`, `RATE_LIMIT_ENABLED=true` and `CORS_ORIGINS` set to the frontend URL. Don't use `*` for `CORS_ORIGINS`; it doesn't work with cookies.
+The backend includes a `vercel.json` and can be deployed on its own. In production, set every backend variable in the hosting dashboard, with `COOKIE_SECURE=true`, `COOKIE_SAMESITE=none`, `RATE_LIMIT_ENABLED=true` `CORS_ORIGINS` and `APP_URL` set to the frontend URL. Don't use `*` for `CORS_ORIGINS`; it doesn't work with cookies.
 
 ### Security notes
 

@@ -41,6 +41,13 @@ function resolveAllowedOrigins(rawValue: string | undefined): string[] {
   return origins;
 }
 
+if (env.NODE_ENV === 'production' && !process.env.APP_URL) {
+  console.error(
+    '[config] APP_URL is not set. Invite emails will link to http://localhost:3000. ' +
+      'Set APP_URL to your frontend URL, e.g. "https://app.vercel.app".'
+  );
+}
+
 const allowedOrigins = resolveAllowedOrigins(env.CORS_ORIGINS);
 
 app.use(helmet());

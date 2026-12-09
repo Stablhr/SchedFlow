@@ -1,6 +1,6 @@
 import {z} from 'zod';
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')
   .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
@@ -16,7 +16,8 @@ export const registerDto = z.object({
   lastName: z.string().min(1),
   email: z.string().email(),
   password: passwordSchema,
-  username: z.string().min(1)
+  username: z.string().min(1),
+  workspaceName: z.string().trim().min(1).max(80)
 });
 
 export const verifyDto = z.object({

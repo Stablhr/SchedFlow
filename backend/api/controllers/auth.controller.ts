@@ -31,6 +31,10 @@ export const authController = {
         throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
       }
 
+      if (req.auth.type === 'user') {
+        return res.status(200).json({user: await authService.getMe(req.auth.userId)});
+      }
+
       res.status(200).json({
         user: {
           id: req.auth.userId,
@@ -93,7 +97,8 @@ export const authController = {
         user: {
           id: user._id.toString(),
           email: user.email,
-          type: userType
+          type: userType,
+          ...(userType === 'user' && 'role' in user ? {role: user.role} : {})
         }
       });
     } catch (error) {

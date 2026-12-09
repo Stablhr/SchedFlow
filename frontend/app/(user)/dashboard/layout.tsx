@@ -3,8 +3,10 @@ import {useSearchParams} from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import {useRouter} from 'next/navigation';
+import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
+import {getHomePath} from '@/lib/auth/redirects';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
-import {Home, Settings, LogOut, User} from 'lucide-react';
+import {ArrowLeft, Home, Settings, LogOut, User} from 'lucide-react';
 
 const TABS = [
   {
@@ -44,6 +46,7 @@ export default function DashboardLayout({
   const tab = searchParams.get('tab');
   const router = useRouter();
   const logoutMutation = useLogout();
+  const {data: me} = useMeQuery();
 
   const slotByTab: Record<string, React.ReactNode | undefined> = {
     settings,
@@ -75,6 +78,15 @@ export default function DashboardLayout({
         </div>
 
         <nav className="flex-1 flex flex-col gap-1 px-3 py-4 overflow-y-auto">
+          {me && (
+            <Link
+              href={getHomePath(me.user)}
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold tracking-wide text-gray-400 hover:bg-gray-800 hover:text-white"
+            >
+              <ArrowLeft size={20} className="shrink-0" />
+              <span>Back to SchedFlow</span>
+            </Link>
+          )}
           {TABS.map(item => {
             const Icon = item.icon;
             const active = isActive(item.tab);
