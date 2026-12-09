@@ -53,6 +53,12 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
             </Link>
           );
         })}
+        <Link
+          href="/dashboard"
+          className="rounded-full px-4 py-2 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Account
+        </Link>
       </nav>
 
       <div className="mt-auto space-y-3">
