@@ -68,7 +68,7 @@ export default function ForgotPasswordPage() {
 
         <Button
           type="submit"
-          className="w-full bg-black"
+          className="w-full"
           size="lg"
           disabled={isSubmitting}
         >

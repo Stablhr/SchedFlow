@@ -90,7 +90,7 @@ function AcceptInvite() {
           {getFriendlyErrorMessage(lookup.error, 'Unable to load this invite.')}
         </p>
         <Button
-          className="rounded-full bg-black"
+          className="rounded-full"
           disabled={lookup.isFetching}
           onClick={() => lookup.refetch()}
         >
@@ -144,7 +144,7 @@ function AcceptInvite() {
         <Button
           type="submit"
           size="lg"
-          className="w-full rounded-full bg-black"
+          className="w-full rounded-full"
           disabled={accept.isPending}
         >
           {accept.isPending ? 'Joining...' : 'Join workspace'}

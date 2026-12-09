@@ -134,7 +134,7 @@ export default function VerifyEmailClient() {
 
         <Button
           type="submit"
-          className="w-full bg-black"
+          className="w-full"
           size="lg"
           disabled={isSubmitting || !canSubmit}
         >
@@ -175,7 +175,7 @@ export default function VerifyEmailClient() {
             Remember your password?{' '}
             <Link
               href="/sign-in"
-              className="text-black font-semibold hover:underline"
+              className="text-primary font-semibold hover:underline"
             >
               Sign in
             </Link>
@@ -185,7 +185,7 @@ export default function VerifyEmailClient() {
             Already verified?{' '}
             <Link
               href="/sign-in"
-              className="text-black font-semibold hover:underline"
+              className="text-primary font-semibold hover:underline"
             >
               Sign in
             </Link>

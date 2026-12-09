@@ -119,7 +119,7 @@ export default function TeamPage() {
           <Button
             type="submit"
             size="lg"
-            className="rounded-full bg-black"
+            className="rounded-full"
             disabled={create.isPending}
           >
             <UserPlus size={18} />
