@@ -1,8 +1,6 @@
-import Link from 'next/link';
-import {Plus} from 'lucide-react';
 import RoleGuard from '@/lib/auth/RoleGuard';
 import AppSidebar from '@/components/app/AppSidebar';
-import {buttonVariants} from '@/components/ui/button';
+import AssignTaskButton from '@/components/tasks/AssignTaskButton';
 
 export default function ManagerLayout({children}: {children: React.ReactNode}) {
   return (
@@ -11,9 +9,7 @@ export default function ManagerLayout({children}: {children: React.ReactNode}) {
         <AppSidebar role="manager" />
         <main className="flex-1 space-y-4">
           <div className="flex justify-end">
-            <Link href="/tasks/new" className={buttonVariants()}>
-              <Plus /> Assign task
-            </Link>
+            <AssignTaskButton />
           </div>
           {children}
         </main>

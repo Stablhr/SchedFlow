@@ -67,7 +67,11 @@ function NewTaskContent() {
           mode="create"
           boards={boards.data}
           members={members.data}
-          initial={board ? {boardId: board} : undefined}
+          initial={
+            board && boards.data.some(b => b.id === board)
+              ? {boardId: board}
+              : undefined
+          }
           submitting={create.isPending}
           error={error}
           onSubmit={v => {
