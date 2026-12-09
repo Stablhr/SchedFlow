@@ -103,14 +103,19 @@ describe('create', () => {
 describe('revoke', () => {
   it('with an invite from another workspace throws 404 NOT_FOUND', async () => {
     invites.findByIdInWorkspace.mockResolvedValue(null);
-    await reject(inviteService.revoke('w1', 'i9'), 404, 'NOT_FOUND');
-    expect(invites.findByIdInWorkspace).toHaveBeenCalledWith('i9', 'w1');
+    await reject(inviteService.revoke('w1', '5f1d7f3b9c9d440000a1b2c3'), 404, 'NOT_FOUND');
+    expect(invites.findByIdInWorkspace).toHaveBeenCalledWith('5f1d7f3b9c9d440000a1b2c3', 'w1');
     expect(invites.revoke).not.toHaveBeenCalled();
+  });
+
+  it('with a malformed id throws 404 NOT_FOUND without querying', async () => {
+    await reject(inviteService.revoke('w1', 'abc'), 404, 'NOT_FOUND');
+    expect(invites.findByIdInWorkspace).not.toHaveBeenCalled();
   });
 
   it('revokes an invite in the workspace', async () => {
     invites.findByIdInWorkspace.mockResolvedValue(dbInvite());
-    await inviteService.revoke('w1', 'i1');
+    await inviteService.revoke('w1', '5f1d7f3b9c9d440000a1b2c3');
     expect(invites.revoke).toHaveBeenCalledWith('i1');
   });
 });

@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import {createHash, randomBytes} from 'crypto';
-import type {Types} from 'mongoose';
+import {isValidObjectId, Types} from 'mongoose';
 import {inviteRepository} from '../repositories/invite.repository';
 import {userRepository} from '../repositories/user.repository';
 import {workspaceRepository} from '../repositories/workspace.repository';
@@ -87,6 +87,8 @@ export const inviteService = {
   },
 
   async revoke(workspaceId: string, inviteId: string) {
+    // A malformed id would make Mongoose throw a CastError (500); it can never match.
+    if (!isValidObjectId(inviteId)) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Invite not found');
     const invite = await inviteRepository.findByIdInWorkspace(inviteId, workspaceId);
     if (!invite) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Invite not found');
     await inviteRepository.revoke(String(invite.id));
