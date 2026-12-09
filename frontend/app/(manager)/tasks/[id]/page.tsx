@@ -140,7 +140,9 @@ export default function TaskDetailPage() {
   const archived = !!task.archivedAt;
   const due = formatDue(task.dueDate);
   const history = detail.data.history; // API returns newest first
-  const selected = assigneeId ?? task.assignee.id;
+  // The current assignee may be missing from the active list (deactivated): fall back to the placeholder.
+  const listed = members.data?.some(m => m.id === task.assignee.id);
+  const selected = assigneeId ?? (listed ? task.assignee.id : '');
 
   if (editing) {
     return (
@@ -162,14 +164,25 @@ export default function TaskDetailPage() {
           error={error}
           onSubmit={v => {
             setError(null);
-            update.mutate({
-              title: v.title,
-              description: v.description,
-              dueDate: v.dueDate,
-              priority: v.priority,
-              checklist: v.checklist,
-              attachmentRequired: v.attachmentRequired
-            });
+            // Send only what changed so stale checklist ticks never overwrite employees' progress.
+            const old = {
+              title: task.title,
+              description: task.description,
+              dueDate: task.dueDate ?? '',
+              priority: task.priority,
+              checklist: task.checklist,
+              attachmentRequired: task.attachmentRequired
+            };
+            const changed = Object.fromEntries(
+              Object.entries(v).filter(
+                ([k, val]) =>
+                  k in old &&
+                  JSON.stringify(val) !==
+                    JSON.stringify(old[k as keyof typeof old])
+              )
+            );
+            if (Object.keys(changed).length === 0) return setEditing(false);
+            update.mutate(changed);
           }}
         />
         <Button
@@ -255,6 +268,9 @@ export default function TaskDetailPage() {
             value={selected}
             onChange={e => setAssigneeId(e.target.value)}
           >
+            <option value="" disabled>
+              Choose a team member
+            </option>
             {members.data?.map(m => (
               <option key={m.id} value={m.id}>
                 {m.firstName} {m.lastName}
@@ -263,7 +279,7 @@ export default function TaskDetailPage() {
           </select>
           <Button
             variant="outline"
-            disabled={selected === task.assignee.id || reassign.isPending}
+            disabled={!selected || selected === task.assignee.id || reassign.isPending}
             onClick={() => {
               setError(null);
               reassign.mutate(selected);
