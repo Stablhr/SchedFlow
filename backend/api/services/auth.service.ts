@@ -355,6 +355,10 @@ export const authService = {
       );
     }
 
+    if (userType === 'user' && user?.status === 'deactivated') {
+      throw new ApiError(403, ErrorCodes.ACCOUNT_DEACTIVATED, 'Account is deactivated');
+    }
+
     const {accessToken, refreshToken} = await createSessionAndIssueTokens(
       {id: account.id},
       userType,
@@ -362,6 +366,27 @@ export const authService = {
     );
 
     return {accessToken, refreshToken, user: account, userType};
+  },
+
+  async getMe(userId: string) {
+    const user = await userRepository.findById(userId);
+    if (!user) {
+      throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated');
+    }
+
+    const workspace = user.workspaceId
+      ? await workspaceRepository.findById(String(user.workspaceId))
+      : null;
+
+    return {
+      id: user.id as string,
+      type: 'user' as const,
+      role: user.role,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      workspace: workspace ? {id: workspace.id as string, name: workspace.name} : null
+    };
   },
 
   async refreshAccessToken(refreshToken: string, meta: SessionMeta = {}) {
