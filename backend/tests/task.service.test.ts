@@ -1,4 +1,3 @@
-process.env.TZ = 'Asia/Manila';
 import {taskService} from '../api/services/task.service';
 import {boardRepository} from '../api/repositories/board.repository';
 import {taskRepository} from '../api/repositories/task.repository';
@@ -39,6 +38,11 @@ const dto = {
 beforeEach(() => {
   jest.resetAllMocks();
   tasks.create.mockImplementation(async (d: any) => ({id: ID, lastActivityAt: new Date(), ...d}) as any);
+});
+
+// Guard: TZ comes from tests/globalSetup.js; fail loudly if it did not apply.
+it('runs under Asia/Manila (UTC+8)', () => {
+  expect(new Date(2026, 11, 31).getTimezoneOffset()).toBe(-480);
 });
 
 describe('create', () => {
