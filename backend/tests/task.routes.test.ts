@@ -161,6 +161,13 @@ describe('manager', () => {
     });
   });
 
+  it('reassign lowercases an uppercase assignee id before the lookup', async () => {
+    tasks.findInWorkspace.mockResolvedValue({id: ID, assigneeId: 'e1', archivedAt: null} as any);
+    users.findActiveEmployee.mockResolvedValue(null);
+    await call('post', `/api/tasks/${ID}/reassign`, token('u1')).send({assigneeId: ID.toUpperCase()});
+    expect(users.findActiveEmployee).toHaveBeenCalledWith(ID, 'w1');
+  });
+
   it('PATCH {} -> 400 VALIDATION_ERROR', async () => {
     const res = await call('patch', `/api/tasks/${ID}`, token('u1')).send({});
     expect(res.status).toBe(400);

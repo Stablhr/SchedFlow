@@ -29,7 +29,7 @@ export const boardController = {
 
   async archive(req: Request, res: Response, next: NextFunction) {
     try {
-      await boardService.archive(req.member!.workspaceId, req.params.id);
+      await boardService.archive(req.member!, req.params.id);
       res.status(204).send();
     } catch (error) {
       next(error);

@@ -1,5 +1,6 @@
 import {isValidObjectId, Types} from 'mongoose';
 import {boardRepository} from '../repositories/board.repository';
+import {activityRepository} from '../repositories/activity.repository';
 import {taskRepository} from '../repositories/task.repository';
 import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
@@ -38,9 +39,20 @@ export const boardService = {
     return toView(updated ?? board);
   },
 
-  async archive(workspaceId: string, id: string) {
-    const board = await findOrThrow(workspaceId, id);
+  // Tasks first: if this fails midway a retry still finds the board.
+  async archive(member: {userId: string; workspaceId: string}, id: string) {
+    const board = await findOrThrow(member.workspaceId, id);
+    const taskIds = await taskRepository.archiveAllInBoard(String(board.id));
+    if (taskIds.length) {
+      await activityRepository.createMany(
+        taskIds.map((taskId) => ({
+          workspaceId: member.workspaceId as unknown as Types.ObjectId,
+          taskId: taskId as unknown as Types.ObjectId,
+          actorId: member.userId as unknown as Types.ObjectId,
+          type: 'archived' as const
+        }))
+      );
+    }
     await boardRepository.archive(String(board.id));
-    await taskRepository.archiveAllInBoard(String(board.id));
   }
 };

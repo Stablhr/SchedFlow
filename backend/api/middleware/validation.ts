@@ -19,6 +19,7 @@ export const validate =
       return next(new ApiError(400, ErrorCodes.VALIDATION_ERROR, message, flattened));
     }
 
+    // shortcut: Express 4 lets us overwrite req.query; on an Express 5 upgrade store parsed query on res.locals instead.
     req[source] = result.data; // keep Zod trimmed/stripped output
     next();
   };

@@ -4,6 +4,7 @@ import app from '../app';
 import {env} from '../api/config/env';
 import {boardRepository} from '../api/repositories/board.repository';
 import {taskRepository} from '../api/repositories/task.repository';
+import {activityRepository} from '../api/repositories/activity.repository';
 import {userRepository} from '../api/repositories/user.repository';
 
 jest.mock('../api/repositories/board.repository', () => ({
@@ -18,6 +19,9 @@ jest.mock('../api/repositories/board.repository', () => ({
 jest.mock('../api/repositories/task.repository', () => ({
   taskRepository: {countActiveByBoards: jest.fn(), archiveAllInBoard: jest.fn()}
 }));
+jest.mock('../api/repositories/activity.repository', () => ({
+  activityRepository: {createMany: jest.fn()}
+}));
 jest.mock('../api/repositories/user.repository', () => ({
   userRepository: {findById: jest.fn()}
 }));
@@ -25,6 +29,7 @@ jest.mock('../api/repositories/user.repository', () => ({
 const boards = jest.mocked(boardRepository);
 const tasks = jest.mocked(taskRepository);
 const users = jest.mocked(userRepository);
+const activity = jest.mocked(activityRepository);
 
 type Method = 'get' | 'post' | 'patch';
 const CSRF = 'csrf-test-token';
@@ -138,11 +143,24 @@ describe('manager', () => {
     expect(boards.findActiveInWorkspace).not.toHaveBeenCalled();
   });
 
-  it('archive -> 204 and archives the board tasks', async () => {
+  it('archive -> 204, archives tasks before the board and logs one event per task', async () => {
     boards.findActiveInWorkspace.mockResolvedValue({id: ID} as any);
+    tasks.archiveAllInBoard.mockResolvedValue(['t1', 't2']);
     const res = await call('post', `/api/boards/${ID}/archive`, token('u1'));
     expect(res.status).toBe(204);
-    expect(boards.archive).toHaveBeenCalledWith(ID);
     expect(tasks.archiveAllInBoard).toHaveBeenCalledWith(ID);
+    expect(boards.archive).toHaveBeenCalledWith(ID);
+    expect(tasks.archiveAllInBoard.mock.invocationCallOrder[0]).toBeLessThan(boards.archive.mock.invocationCallOrder[0]);
+    const events = activity.createMany.mock.calls[0][0];
+    expect(events.map((e) => String(e.taskId))).toEqual(['t1', 't2']);
+    expect(events.every((e) => e.type === 'archived' && String(e.actorId) === 'u1')).toBe(true);
+  });
+
+  it('archive of an empty board writes no events', async () => {
+    boards.findActiveInWorkspace.mockResolvedValue({id: ID} as any);
+    tasks.archiveAllInBoard.mockResolvedValue([]);
+    expect((await call('post', `/api/boards/${ID}/archive`, token('u1'))).status).toBe(204);
+    expect(activity.createMany).not.toHaveBeenCalled();
+    expect(boards.archive).toHaveBeenCalledWith(ID);
   });
 });

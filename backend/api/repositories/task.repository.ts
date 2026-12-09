@@ -21,6 +21,10 @@ export const taskRepository = {
     return new Map(rows.map((r) => [String(r._id), r.n]));
   },
 
-  archiveAllInBoard: (boardId: string) =>
-    TaskModel.updateMany({boardId, archivedAt: null}, {archivedAt: new Date()}).exec()
+  // Returns the ids it archived so the caller can write their history.
+  async archiveAllInBoard(boardId: string) {
+    const ids = (await TaskModel.find({boardId, archivedAt: null}).select('_id').lean().exec()).map((t) => String(t._id));
+    if (ids.length) await TaskModel.updateMany({_id: {$in: ids}}, {archivedAt: new Date()}).exec();
+    return ids;
+  }
 };

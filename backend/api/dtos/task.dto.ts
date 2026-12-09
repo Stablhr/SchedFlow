@@ -1,7 +1,10 @@
 import {z} from 'zod';
 import {fromDateOnly, toDateOnly} from '../utils/dateOnly';
 
-const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid id');
+const objectId = z
+  .string()
+  .regex(/^[0-9a-fA-F]{24}$/, 'Invalid id')
+  .transform((s) => s.toLowerCase());
 
 // Round-trip check rejects impossible dates like 2026-02-30.
 const dateOnly = z
