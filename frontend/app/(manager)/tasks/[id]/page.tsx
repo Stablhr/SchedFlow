@@ -28,14 +28,12 @@ const FIELD_WORDS: Record<string, string> = {
   attachmentRequired: 'attachment requirement'
 };
 
-function describe(h: HistoryItem, assignee: string) {
+function describe(h: HistoryItem) {
   const who = h.actor.name;
   const meta = h.meta ?? {};
   switch (h.type) {
     case 'created':
-      return who === assignee
-        ? `${who} created this task`
-        : `${who} assigned this to ${assignee}`;
+      return `${who} created this task`;
     case 'reassigned':
       return `${who} reassigned this from ${meta.fromName} to ${meta.toName}`;
     case 'edited': {
@@ -303,7 +301,7 @@ export default function TaskDetailPage() {
         <ul className="space-y-1 text-sm">
           {history.map(h => (
             <li key={h.id}>
-              {describe(h, task.assignee.name)}{' '}
+              {describe(h)}{' '}
               <span className="text-muted-foreground">
                 · {formatAt(h.at)}
               </span>
