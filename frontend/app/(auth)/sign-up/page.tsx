@@ -177,7 +177,7 @@ export default function SignUpPage() {
 
         <Button
           type="submit"
-          className="w-full bg-black"
+          className="w-full"
           size="lg"
           disabled={isSubmitting}
         >
@@ -196,7 +196,7 @@ export default function SignUpPage() {
         Already have an account?{' '}
         <Link
           href="/sign-in"
-          className="text-black font-semibold hover:underline"
+          className="text-primary font-semibold hover:underline"
         >
           Sign in
         </Link>

@@ -64,9 +64,9 @@ export default function DashboardLayout({
   const content = tab && slotByTab[tab] ? slotByTab[tab] : (home ?? children);
 
   return (
-    <div className="flex h-screen cursor-default bg-gray-50">
-      <aside className="hidden md:flex flex-col w-64 min-h-screen bg-black shadow-xl z-40">
-        <div className="flex items-center justify-center py-6 px-4 border-b border-gray-800">
+    <div className="flex h-screen cursor-default bg-background">
+      <aside className="hidden md:flex flex-col w-64 min-h-screen bg-sidebar shadow-xl z-40">
+        <div className="flex items-center justify-center py-6 px-4 border-b border-sidebar-border">
           <Image
             src="/assets/logo.png"
             alt="App logo"
@@ -81,7 +81,7 @@ export default function DashboardLayout({
           {me && (
             <Link
               href={getHomePath(me.user)}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold tracking-wide text-gray-400 hover:bg-gray-800 hover:text-white"
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold tracking-wide text-sidebar-muted-foreground hover:bg-white/10 hover:text-white"
             >
               <ArrowLeft size={20} className="shrink-0" />
               <span>Back to SchedFlow</span>
@@ -100,8 +100,8 @@ export default function DashboardLayout({
                   transition-all duration-200
                   ${
                     active
-                      ? 'bg-white text-black'
-                      : 'text-gray-400 hover:bg-gray-800 hover:text-white'
+                      ? 'bg-sidebar-primary text-white'
+                      : 'text-sidebar-muted-foreground hover:bg-white/10 hover:text-white'
                   }
                 `}
               >
@@ -115,14 +115,14 @@ export default function DashboardLayout({
           })}
         </nav>
 
-        <div className="px-3 pb-5 pt-2 border-t border-gray-800">
+        <div className="px-3 pb-5 pt-2 border-t border-sidebar-border">
           <button
             onClick={handleLogout}
             disabled={logoutMutation.isPending}
             className="
               w-full flex items-center gap-3 px-4 py-3 rounded-xl
               text-sm font-semibold tracking-wide
-              text-gray-400 hover:bg-gray-800 hover:text-white
+              text-sidebar-muted-foreground hover:bg-white/10 hover:text-white
               transition-all duration-200
               disabled:opacity-50 disabled:cursor-not-allowed
             "
@@ -133,14 +133,14 @@ export default function DashboardLayout({
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto bg-gray-50 pb-24 md:pb-0">
+      <main className="flex-1 overflow-y-auto bg-background pb-24 md:pb-0">
         <div className="p-4 md:p-6">{content}</div>
       </main>
 
       <nav
         className="
           md:hidden fixed bottom-0 left-0 right-0 z-50
-          bg-black border-t border-gray-800
+          bg-sidebar border-t border-sidebar-border
           flex items-center justify-around
           px-2 pt-3 pb-[env(safe-area-inset-bottom,10px)]
         "

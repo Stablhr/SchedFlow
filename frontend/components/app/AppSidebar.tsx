@@ -24,10 +24,10 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
   const workspace = data?.user.type === 'user' ? data.user.workspace : null;
 
   return (
-    <aside className="surface-card flex w-64 shrink-0 flex-col gap-6 p-6">
+    <aside className="flex rounded-3xl shadow-[0_8px_30px_rgb(15_23_42/0.08)] w-64 shrink-0 flex-col gap-6 bg-sidebar p-6 text-sidebar-foreground">
       <div>
         <p className="text-xl font-bold">SchedFlow</p>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-sidebar-muted-foreground">
           A little clarity. A better flow.
         </p>
         {workspace && (
@@ -43,10 +43,10 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
               key={l.href}
               href={l.href}
               aria-current={active ? 'page' : undefined}
-              className={`rounded-full px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`rounded-full px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${
                 active
                   ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                  : 'hover:bg-muted'
+                  : 'text-sidebar-muted-foreground hover:bg-white/10 hover:text-sidebar-foreground'
               }`}
             >
               {l.label}
@@ -55,20 +55,20 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
         })}
         <Link
           href="/dashboard"
-          className="rounded-full px-4 py-2 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-full px-4 py-2 text-sm font-medium text-sidebar-muted-foreground outline-none hover:bg-white/10 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           Account
         </Link>
       </nav>
 
       <div className="mt-auto space-y-3">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-sidebar-muted-foreground">
           Clarity, not surveillance. Only task updates are tracked. No
           screenshots or keystrokes.
         </p>
         <Button
           variant="outline"
-          className="w-full rounded-full"
+          className="w-full rounded-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
           onClick={() => logout.mutate()}
           disabled={logout.isPending}
         >
