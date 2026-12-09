@@ -1,279 +1,227 @@
-# Express Next Auth Kit
+<h1 align="center">SchedFlow</h1>
 
-A production-ready full-stack boilerplate combining **Next.js 16** and **Express.js**, with a complete authentication system built in — so you can skip the setup and start building.
+<p align="center">
+  <b>A project management system that lets team leaders and managers see their team, its boards and its progress in one place.</b>
+</p>
 
----
+<p align="center">
+  <a href="#-features">Features</a> ·
+  <a href="#-run-it-locally">Run it locally</a> ·
+  <a href="#-constraints">Constraints</a> ·
+  <a href="#-important-info">Important info</a>
+</p>
 
-> **Quick Setup:** Want to customize everything in one shot? Open **[CUSTOMIZE.md](./docs/CUSTOMIZE.md)**, fill in your project values (database, secrets, branding, etc.), so your AI agent can update all files for you automatically.
-
----
-
-## Features
-
-- **Full Auth Flow** — Sign up, sign in, forgot password, email verification, and password reset
-- **JWT-based Authentication** — Secure token handling with HTTP-only cookies and token rotation
-- **Email Service** — Nodemailer-powered transactional emails with HTML templates
-- **Role-based Models** — Separate `User` and `Admin` models with a shared base schema
-- **Admin Seed Script** — One command to create an admin account
-- **Rate Limiting & Security** — Helmet, CORS, express-rate-limit, body size limits, and input sanitization
-- **Validation** — Zod schemas with DTO pattern on the backend
-- **Structured Logging** — Pino logger integration
-- **Modern Frontend** — Next.js App Router with shadcn/ui, TailwindCSS v4, and TanStack Query
-- **Friendly Error Messages** — Raw backend errors are mapped to user-friendly messages on the frontend
-
----
-
-## Project Structure
-
-### Frontend (`/frontend`)
-
-```
-frontend/
-├── app/
-│   ├── (admin)/                # Admin-protected routes
-│   │   ├── admin/dashboard/    # Admin dashboard with parallel routes
-│   │   └── layout.tsx          # Auth guard (redirects non-admins)
-│   ├── (auth)/                 # Auth pages
-│   │   ├── sign-in/
-│   │   ├── sign-up/
-│   │   ├── forgot-password/
-│   │   ├── reset-password/
-│   │   └── verify-email/
-│   ├── (public)/               # Public landing page
-│   └── (user)/                 # Authenticated user routes
-│       └── dashboard/          # User dashboard with parallel routes (@profile, @settings)
-├── components/ui/              # shadcn/ui components
-└── lib/
-    ├── api/                    # Axios HTTP client, auth API calls, error handling
-    │   ├── httpClient.ts       # Axios instance with interceptors and token refresh
-    │   ├── authApi.ts          # Auth API functions
-    │   └── getFriendlyErrorMessage.ts  # Maps error codes to friendly messages
-    ├── auth/                   # Redirect utilities
-    ├── hooks/auth/             # useLogout, useMeQuery (TanStack Query)
-    └── provider/               # ReactQueryProvider
-```
-
-### Backend (`/backend`)
-
-```
-backend/
-├── api/
-│   ├── config/                 # DB connection (Mongoose) and environment config
-│   ├── controllers/            # Route handlers
-│   ├── dtos/                   # Zod validation schemas
-│   ├── middleware/             # Auth, error handler, rate limit, sanitize, validation
-│   ├── models/                 # User & Admin models (shared BaseUser schema)
-│   │   └── base/              # BaseUser schema with timestamps
-│   ├── repositories/           # Data access layer
-│   ├── routes/                 # Express router definitions
-│   ├── services/               # Business logic (auth, email)
-│   ├── templates/              # HTML email templates
-│   └── utils/                  # Error utilities
-├── scripts/
-│   └── seed-admin.ts           # Admin seed script
-```
+<p align="center">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" />
+  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" />
+  <img alt="Express" src="https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white" />
+  <img alt="MongoDB" src="https://img.shields.io/badge/MongoDB-Mongoose_8-47A248?logo=mongodb&logoColor=white" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" />
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white" />
+</p>
 
 ---
 
-## Getting Started
+## 📋 What it's about
 
-### Prerequisites
+Managers often lose track of who is on their team, what each person is working on, and how projects are going. SchedFlow is a management-side tool: team leaders and managers sign in, see their team members, organize work on boards, and check reports on progress.
 
-- Node.js 18+
-- MongoDB instance (local or Atlas)
-- SMTP credentials (e.g. Gmail, Resend, Mailtrap)
+| Who | How they get in | What they can do |
+| --- | --- | --- |
+| **Admin** | Account created with the seed script | Opens the admin dashboard at `/admin/dashboard` |
+| **Manager / team leader** | Signs up at `/sign-up` and verifies their email | Opens their dashboard at `/dashboard` to manage their team |
 
-### 1. Clone the repo
+> **Status:** SchedFlow is in development. Sign-up, sign-in and account security work today. The management features below are planned.
 
-```bash
-git clone https://github.com/Tobikun11-Arch/express-next-auth-kit.git
-cd express-next-auth-kit
+## ✨ Features
+
+**Available now**
+- **Sign up with email verification:** new accounts confirm their email with a 6-digit code before they can sign in.
+- **Sign in and stay signed in:** sessions use secure, HTTP-only cookies that refresh automatically.
+- **Forgot and change password:** reset by emailed code, or change it from inside the account.
+- **Separate admin and user areas:** each role is sent to its own dashboard, and protected pages redirect people who aren't allowed in.
+- **Clear error messages:** server errors are turned into plain messages the user can act on.
+
+**Planned**
+- **Overview / Dashboard:** a summary of the team's work and progress at a glance.
+- **Team:** see who is on the team and manage team members.
+- **Boards:** organize the team's work into boards and track tasks.
+- **Reports:** view reports on team and project progress.
+
+## 🧰 Skills and technologies
+
+| Area | What we used and why |
+| --- | --- |
+| **Frontend** | Next.js 16 (App Router) and React 19 for pages and routing; Tailwind CSS 4 and shadcn/ui for accessible, consistent components; TanStack Query 5 for loading and caching server data; Axios with interceptors that refresh the session automatically. |
+| **Backend** | Express 4 REST API in TypeScript, with a layered structure (routes → controllers → services → repositories) so features stay easy to add. |
+| **Database** | MongoDB with Mongoose 8. Users and admins share one base schema. |
+| **Security** | bcrypt password hashing, JWT access and refresh tokens with rotation, CSRF protection, Helmet security headers, CORS allow-list, rate limiting and input sanitization. |
+| **Validation** | Zod schemas check every request body before it reaches the business logic. |
+| **Email** | Nodemailer with HTML templates for verification and password reset codes. |
+| **Testing** | Jest and Supertest for API tests (refresh-token rotation). |
+| **Logging** | Pino structured logs. |
+| **Deployment** | Set up for Vercel; the frontend and backend deploy separately. |
+
+## 🚧 Constraints
+
+These limits are on purpose:
+
+| Limit | Value | Why |
+| --- | --- | --- |
+| Password rules | At least 8 characters, with an uppercase letter, a lowercase letter, a digit and a special character | Makes accounts harder to guess |
+| Email codes | Expire after 10 minutes | A leaked code is only useful for a short time |
+| Sessions | Access token lasts 15 minutes; refresh token lasts 7 days and is replaced each time it is used | A stolen token stops working quickly |
+| Sign-in, sign-up and code requests | 5 requests per 15 minutes | Slows down password guessing and email spam |
+| Other account actions | 30 requests per 15 minutes (refresh, logout, change password) | Stops abuse without bothering normal users |
+| Request size | JSON bodies up to 10 KB | Blocks oversized payloads |
+
+Known limitations:
+- The Overview, Team, Boards and Reports features are not built yet.
+- Rate limiting can be turned off with `RATE_LIMIT_ENABLED=false` for local testing; keep it on in production.
+
+## 🚀 Run it locally
+
+**You need:** Node.js 18 or newer, a MongoDB database (local or Atlas), and SMTP email credentials (for example Gmail, Resend or Mailtrap).
+
+1. **Clone the repo**
+
+   ```bash
+   git clone https://github.com/Stablhr/SchedFlow.git
+   cd SchedFlow
+   ```
+
+2. **Set up the backend**
+
+   ```bash
+   cd backend
+   npm install
+   cp .env.example .env
+   ```
+
+   Fill in `backend/.env`. Generate the two JWT secrets with:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+   ```
+
+   | Variable | What to put there |
+   | --- | --- |
+   | `PORT`, `NODE_ENV` | `5000` and `development` for local work |
+   | `JWT_SECRET`, `JWT_REFRESH_SECRET` | Two different generated secrets |
+   | `MONGO_URI` | Your MongoDB connection string |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Your email provider's SMTP settings |
+   | `COOKIE_SECURE`, `COOKIE_SAMESITE` | `false` and `strict` locally |
+   | `CORS_ORIGINS` | `http://localhost:3000` |
+   | `SEED_ADMIN_*` | Email, password and name for the first admin |
+   | `RATE_LIMIT_ENABLED` | `false` while testing locally, `true` in production |
+
+3. **Create the admin account** (safe to run again; it skips if the admin exists)
+
+   ```bash
+   npm run seed:admin
+   ```
+
+   Change the seeded password after the first sign-in.
+
+4. **Start the backend:** runs at `http://localhost:5000`
+
+   ```bash
+   npm run dev
+   ```
+
+5. **Set up and start the frontend** in a second terminal: runs at `http://localhost:3000`
+
+   ```bash
+   cd frontend
+   npm install
+   cp .env.example .env
+   npm run dev
+   ```
+
+   The default `NEXT_PUBLIC_API_URL=http://localhost:5000/api` works for local development. Keep the `http://` or `https://` part, or every API call returns 404.
+
+6. **Run the tests**
+
+   ```bash
+   cd backend
+   npm test
+   ```
+
+### Scripts
+
+| Where | Command | What it does |
+| --- | --- | --- |
+| backend | `npm run dev` | Start the API with hot reload |
+| backend | `npm run build` / `npm start` | Compile TypeScript / run the compiled server |
+| backend | `npm run seed:admin` | Create the admin account |
+| backend | `npm run lint` / `npm test` | Lint / run Jest tests |
+| frontend | `npm run dev` | Start the Next.js dev server |
+| frontend | `npm run build` / `npm start` | Build / run the production app |
+| frontend | `npm run lint` | Lint |
+
+## 📌 Important info
+
+### Project structure
+
+```
+SchedFlow/
+├── frontend/                   # Next.js app
+│   ├── app/
+│   │   ├── (public)/           # Landing page
+│   │   ├── (auth)/             # Sign in, sign up, verify email, forgot/reset password
+│   │   ├── (user)/dashboard/   # Manager dashboard
+│   │   └── (admin)/admin/      # Admin dashboard (admins only)
+│   ├── components/ui/          # shadcn/ui components
+│   └── lib/                    # API client, auth hooks, providers
+├── backend/                    # Express API
+│   ├── api/
+│   │   ├── config/             # Database and environment config
+│   │   ├── routes/             # URL routes
+│   │   ├── controllers/        # Request handlers
+│   │   ├── services/           # Business logic (auth, email)
+│   │   ├── repositories/       # Database access
+│   │   ├── models/             # Mongoose models
+│   │   ├── dtos/               # Zod validation schemas
+│   │   ├── middleware/         # Auth, rate limit, sanitize, errors
+│   │   └── templates/          # Email templates
+│   ├── scripts/seed-admin.ts   # Admin seed script
+│   └── tests/                  # Jest + Supertest tests
+└── docs/                       # Extra setup notes
 ```
 
-### 2. Set up the Backend
+### API routes
 
-```bash
-cd backend
-npm install
-cp .env.example .env
-```
+All routes start with `/api/auth`.
 
-Fill in your `.env`:
+| Method | Endpoint | What it does |
+| --- | --- | --- |
+| `POST` | `/register` | Create an account |
+| `POST` | `/verify` | Verify email with the code |
+| `POST` | `/resend-verification` | Send a new verification code |
+| `POST` | `/login` | Sign in (sets HTTP-only cookies) |
+| `POST` | `/refresh` | Get a new access token |
+| `POST` | `/logout` | Sign out and revoke the session |
+| `GET` | `/me` | Get the signed-in user |
+| `GET` | `/csrf` | Get a CSRF token |
+| `PUT` | `/password` | Change password while signed in |
+| `POST` | `/forgot-password` | Email a password reset code |
+| `POST` | `/verify-reset-code` | Check a reset code |
+| `POST` | `/resend-reset-code` | Send a new reset code |
+| `POST` | `/reset-password` | Set a new password with the code |
 
-```env
-# Server
-PORT=5000
-NODE_ENV=development
+### Deployment
 
-# Auth - generate with: node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-JWT_SECRET=your_jwt_secret_here
-JWT_REFRESH_SECRET=your_refresh_secret_here
+The backend includes a `vercel.json` and can be deployed on its own. In production, set every backend variable in the hosting dashboard, with `COOKIE_SECURE=true`, `COOKIE_SAMESITE=none`, `RATE_LIMIT_ENABLED=true` and `CORS_ORIGINS` set to the frontend URL. Don't use `*` for `CORS_ORIGINS`; it doesn't work with cookies.
 
-# Database
-MONGO_URI=mongodb://localhost:27017/your-db
+### Security notes
 
-# Email
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=465
-SMTP_USER=your@email.com
-SMTP_PASS=your_app_password
-SMTP_FROM=Your App <no-reply@yourapp.com>
+- Never commit `.env` files; only `.env.example` belongs in the repo.
+- Change the seeded admin password after first sign-in.
 
-# Cookies
-COOKIE_SECURE=false
-COOKIE_SAMESITE=strict
+### Commit convention
 
-# Seed Admin (used with `npm run seed:admin`)
-SEED_ADMIN_EMAIL=admin@example.com
-SEED_ADMIN_PASSWORD=Admin123!
-SEED_ADMIN_FIRST_NAME=Admin
-SEED_ADMIN_LAST_NAME=User
-```
+We use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `chore:` and others. See [.github/COMMIT_CONVENTION.md](.github/COMMIT_CONVENTION.md).
 
-### 3. Seed the Admin Account
+## 📄 License
 
-```bash
-npm run seed:admin
-```
-
-This creates an admin user in your MongoDB `admins` collection. Default credentials are in your `.env` — **change the password after first login**.
-
-You can re-run this command safely — it skips if the admin already exists.
-
-### 4. Start the Backend
-
-```bash
-npm run dev
-```
-
-Backend runs at `http://localhost:5000`.
-
-### 5. Set up the Frontend
-
-Open a new terminal:
-
-```bash
-cd frontend
-npm install
-cp .env.example .env
-```
-
-The default `.env` is already configured for local development:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:5000/api
-```
-
-### 6. Start the Frontend
-
-```bash
-npm run dev
-```
-
-Frontend runs at `http://localhost:3000`.
-
----
-
-## Login
-
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | `admin@example.com` | `Admin123!` |
-| User | Register via `/sign-up` | — |
-
-Admin users are redirected to `/admin/dashboard`. Regular users go to `/dashboard`.
-
----
-
-## Auth API Routes
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/auth/register` | Create a new user account |
-| `POST` | `/api/auth/verify` | Verify email with OTP code |
-| `POST` | `/api/auth/resend-verification` | Resend verification code |
-| `POST` | `/api/auth/login` | Sign in (returns JWT in HTTP-only cookies) |
-| `POST` | `/api/auth/refresh` | Refresh access token |
-| `POST` | `/api/auth/logout` | Clear session and revoke refresh token |
-| `GET` | `/api/auth/me` | Get current authenticated user |
-| `POST` | `/api/auth/forgot-password` | Send password reset code |
-| `POST` | `/api/auth/verify-reset-code` | Verify password reset code |
-| `POST` | `/api/auth/resend-reset-code` | Resend password reset code |
-| `POST` | `/api/auth/reset-password` | Reset password with code |
-
----
-
-## Tech Stack
-
-### Frontend
-
-| Package | Purpose |
-|---------|---------|
-| Next.js 16 | App Router, SSR, routing |
-| React 19 | UI framework |
-| TailwindCSS v4 | Utility-first styling |
-| shadcn/ui | Accessible component primitives |
-| TanStack Query v5 | Server state management |
-| Axios | HTTP client with interceptors |
-| input-otp | OTP input for email verification |
-| lucide-react | Icon library |
-
-### Backend
-
-| Package | Purpose |
-|---------|---------|
-| Express.js | HTTP server framework |
-| Mongoose | MongoDB ODM |
-| jsonwebtoken | JWT creation and verification |
-| bcrypt | Password hashing |
-| Zod | Schema validation |
-| Nodemailer | Transactional email |
-| Helmet | HTTP security headers |
-| express-rate-limit | API rate limiting |
-| Pino | Structured logging |
-
----
-
-## Available Scripts
-
-### Backend
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start dev server with hot reload |
-| `npm run build` | Compile TypeScript |
-| `npm start` | Start production server |
-| `npm run seed:admin` | Seed an admin account |
-| `npm run lint` | Run ESLint |
-| `npm test` | Run tests with Jest |
-
-### Frontend
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start Next.js dev server |
-| `npm run build` | Build for production |
-| `npm start` | Start production server |
-| `npm run lint` | Run ESLint |
-
----
-
-## Deployment
-
-Both the frontend and backend include configuration for **Vercel** deployment (`vercel.json` in `/backend`). You can deploy them independently.
-
-For the backend, make sure to set all environment variables in your Vercel project settings.
-
----
-
-## Contributing
-
-Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines on how to get started, coding standards, and the pull request process.
-
-For major changes, please open an issue first to discuss what you'd like to change.
-
----
-
-## License
-
-This project is licensed under the [MIT License](./LICENSE).
+[MIT](./LICENSE). SchedFlow is built on the open-source [express-next-auth-kit](https://github.com/Tobikun11-Arch/express-next-auth-kit) starter, also MIT licensed.
