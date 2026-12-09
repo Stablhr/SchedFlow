@@ -26,5 +26,30 @@ export const taskController = {
     } catch (error) {
       next(error);
     }
+  },
+
+  async update(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.status(200).json(await taskService.update(req.member!, req.params.id, req.body));
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async reassign(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.status(200).json(await taskService.reassign(req.member!, req.params.id, req.body.assigneeId));
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async archive(req: Request, res: Response, next: NextFunction) {
+    try {
+      await taskService.archive(req.member!, req.params.id);
+      res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
   }
 };

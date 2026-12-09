@@ -7,7 +7,7 @@ import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
 import {fromDateOnly, toDateOnly} from '../utils/dateOnly';
 import type {TaskDocument} from '../models/Task.model';
-import type {CreateTaskInput} from '../dtos/task.dto';
+import type {CreateTaskInput, UpdateTaskInput} from '../dtos/task.dto';
 
 type Names = Map<string, string>;
 const fullName = (u: {firstName: string; lastName: string}) => `${u.firstName} ${u.lastName}`;
@@ -40,6 +40,31 @@ const toDetail = (t: TaskDocument, names: Names, board: {id: string; name: strin
   board,
   archivedAt: t.archivedAt
 });
+
+type Member = {userId: string; workspaceId: string};
+
+// Loads a task in the member's workspace that is still editable.
+async function findOpen(member: Member, id: string) {
+  const task = isValidObjectId(id) ? await taskRepository.findInWorkspace(id, member.workspaceId) : null;
+  if (!task) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Task not found');
+  if (task.archivedAt) throw new ApiError(409, ErrorCodes.TASK_ARCHIVED, 'Task is archived');
+  return task;
+}
+
+async function detailOf(task: TaskDocument, workspaceId: string) {
+  const board = await boardRepository.findInWorkspace(String(task.boardId), workspaceId);
+  const names = await namesFor([String(task.assigneeId)]);
+  return toDetail(task, names, {id: String(task.boardId), name: board?.name ?? ''});
+}
+
+const record = (member: Member, task: TaskDocument, type: 'edited' | 'reassigned' | 'archived', meta?: Record<string, unknown>) =>
+  activityRepository.create({
+    workspaceId: member.workspaceId as unknown as Types.ObjectId,
+    taskId: task.id as Types.ObjectId,
+    actorId: member.userId as unknown as Types.ObjectId,
+    type,
+    meta
+  });
 
 export const taskService = {
   async create(member: {userId: string; workspaceId: string}, dto: CreateTaskInput) {
@@ -97,5 +122,53 @@ export const taskService = {
         meta: e.meta
       }))
     };
+  },
+
+  async update(member: Member, id: string, dto: UpdateTaskInput) {
+    const task = await findOpen(member, id);
+    const current: Record<string, unknown> = {
+      title: task.title,
+      description: task.description,
+      dueDate: task.dueDate ? toDateOnly(task.dueDate) : null,
+      priority: task.priority,
+      checklist: task.checklist.map((c) => ({text: c.text, done: c.done})),
+      attachmentRequired: task.attachmentRequired
+    };
+    const fields = (Object.keys(dto) as (keyof UpdateTaskInput)[]).filter(
+      (k) => JSON.stringify(dto[k]) !== JSON.stringify(current[k])
+    );
+    if (fields.length) {
+      for (const k of fields) {
+        if (k === 'dueDate') task.dueDate = fromDateOnly(dto.dueDate!);
+        else (task as unknown as Record<string, unknown>)[k] = dto[k];
+      }
+      task.lastActivityAt = new Date();
+      await taskRepository.save(task);
+      await record(member, task, 'edited', {fields});
+    }
+    return {task: await detailOf(task, member.workspaceId)};
+  },
+
+  async reassign(member: Member, id: string, assigneeId: string) {
+    const task = await findOpen(member, id);
+    const assignee = await userRepository.findActiveEmployee(assigneeId, member.workspaceId);
+    if (!assignee) throw new ApiError(400, ErrorCodes.INVALID_ASSIGNEE, 'Assignee must be an active employee');
+    const from = String(task.assigneeId);
+    if (from !== assigneeId) {
+      const fromName = (await namesFor([from])).get(from);
+      task.assigneeId = assigneeId as unknown as Types.ObjectId;
+      task.lastActivityAt = new Date();
+      await taskRepository.save(task);
+      await record(member, task, 'reassigned', {from, to: assigneeId, fromName, toName: fullName(assignee)});
+    }
+    return {task: await detailOf(task, member.workspaceId)};
+  },
+
+  async archive(member: Member, id: string) {
+    const task = await findOpen(member, id);
+    task.archivedAt = new Date();
+    task.lastActivityAt = task.archivedAt;
+    await taskRepository.save(task);
+    await record(member, task, 'archived');
   }
 };

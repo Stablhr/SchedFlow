@@ -6,7 +6,7 @@ import {activityRepository} from '../api/repositories/activity.repository';
 
 jest.mock('../api/repositories/board.repository', () => ({boardRepository: {findActiveInWorkspace: jest.fn(), findInWorkspace: jest.fn()}}));
 jest.mock('../api/repositories/task.repository', () => ({
-  taskRepository: {create: jest.fn(), listActiveByBoard: jest.fn(), findInWorkspace: jest.fn()}
+  taskRepository: {create: jest.fn(), listActiveByBoard: jest.fn(), findInWorkspace: jest.fn(), save: jest.fn()}
 }));
 jest.mock('../api/repositories/user.repository', () => ({
   userRepository: {findActiveEmployee: jest.fn(), findById: jest.fn()}
@@ -131,5 +131,99 @@ describe('get', () => {
     expect(history.map((h) => h.id)).toEqual(['e2', 'e1']);
     expect(history[0].actor).toEqual({id: 'm1', name: 'm1 X'});
     expect(users.findById.mock.calls.filter(([id]) => id === 'm1')).toHaveLength(1);
+  });
+});
+
+describe('update / reassign / archive', () => {
+  const OLD = new Date('2026-01-01T00:00:00Z');
+  const E1 = '507f1f77bcf86cd799439021';
+  const E2 = '507f1f77bcf86cd799439022';
+  const open = (extra: object = {}) =>
+    ({
+      id: ID,
+      boardId: BOARD,
+      assigneeId: E1,
+      createdBy: 'm1',
+      title: 't',
+      description: '',
+      priority: 'low',
+      status: 'not_started',
+      dueDate: new Date('2026-12-31T00:00:00Z'),
+      checklist: [],
+      attachmentRequired: false,
+      lastActivityAt: OLD,
+      archivedAt: null,
+      ...extra
+    }) as any;
+  beforeEach(() => {
+    boards.findInWorkspace.mockResolvedValue({id: BOARD, name: 'Web'} as any);
+    users.findById.mockImplementation(async (id: string) => ({id, firstName: id === E1 ? 'Ben' : 'Carla', lastName: 'L'}) as any);
+  });
+
+  it('update changing only priority saves and writes edited with that field', async () => {
+    const t = open();
+    tasks.findInWorkspace.mockResolvedValue(t);
+    const {task} = await taskService.update(member, ID, {priority: 'high', title: 't'});
+    expect(t.priority).toBe('high');
+    expect(t.lastActivityAt).not.toEqual(OLD);
+    expect(tasks.save).toHaveBeenCalledWith(t);
+    expect(activity.create).toHaveBeenCalledWith(expect.objectContaining({type: 'edited', meta: {fields: ['priority']}}));
+    expect(task.priority).toBe('high');
+  });
+
+  it('update with identical values does not save or write an event', async () => {
+    const t = open();
+    tasks.findInWorkspace.mockResolvedValue(t);
+    await taskService.update(member, ID, {title: 't', dueDate: '2026-12-31', checklist: []});
+    expect(tasks.save).not.toHaveBeenCalled();
+    expect(activity.create).not.toHaveBeenCalled();
+    expect(t.lastActivityAt).toBe(OLD);
+  });
+
+  it.each([
+    ['update', (m: typeof member) => taskService.update(m, ID, {title: 'x'})],
+    ['reassign', (m: typeof member) => taskService.reassign(m, ID, E2)],
+    ['archive', (m: typeof member) => taskService.archive(m, ID)]
+  ])('%s on an archived task -> 409 TASK_ARCHIVED', async (_n, run) => {
+    tasks.findInWorkspace.mockResolvedValue(open({archivedAt: OLD}));
+    await expect(run(member)).rejects.toMatchObject({statusCode: 409, code: 'TASK_ARCHIVED'});
+    expect(tasks.save).not.toHaveBeenCalled();
+  });
+
+  it('reassign to an invalid assignee -> 400 and task unchanged', async () => {
+    const t = open();
+    tasks.findInWorkspace.mockResolvedValue(t);
+    users.findActiveEmployee.mockResolvedValue(null);
+    await expect(taskService.reassign(member, ID, E2)).rejects.toMatchObject({statusCode: 400, code: 'INVALID_ASSIGNEE'});
+    expect(t.assigneeId).toBe(E1);
+    expect(tasks.save).not.toHaveBeenCalled();
+  });
+
+  it('reassign stores ids and display names in the event', async () => {
+    const t = open();
+    tasks.findInWorkspace.mockResolvedValue(t);
+    users.findActiveEmployee.mockResolvedValue({id: E2, firstName: 'Carla', lastName: 'L'} as any);
+    const {task} = await taskService.reassign(member, ID, E2);
+    expect(activity.create).toHaveBeenCalledWith(
+      expect.objectContaining({type: 'reassigned', meta: {from: E1, to: E2, fromName: 'Ben L', toName: 'Carla L'}})
+    );
+    expect(task.assignee.id).toBe(E2);
+  });
+
+  it('reassign to the same assignee writes nothing', async () => {
+    tasks.findInWorkspace.mockResolvedValue(open());
+    users.findActiveEmployee.mockResolvedValue({id: E1, firstName: 'Ben', lastName: 'L'} as any);
+    await taskService.reassign(member, ID, E1);
+    expect(tasks.save).not.toHaveBeenCalled();
+    expect(activity.create).not.toHaveBeenCalled();
+  });
+
+  it('archive sets archivedAt and writes archived', async () => {
+    const t = open();
+    tasks.findInWorkspace.mockResolvedValue(t);
+    await taskService.archive(member, ID);
+    expect(t.archivedAt).toBeInstanceOf(Date);
+    expect(tasks.save).toHaveBeenCalledWith(t);
+    expect(activity.create).toHaveBeenCalledWith(expect.objectContaining({type: 'archived'}));
   });
 });

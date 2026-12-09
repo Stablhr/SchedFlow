@@ -9,7 +9,7 @@ import {activityRepository} from '../api/repositories/activity.repository';
 
 jest.mock('../api/repositories/board.repository', () => ({boardRepository: {findActiveInWorkspace: jest.fn(), findInWorkspace: jest.fn()}}));
 jest.mock('../api/repositories/task.repository', () => ({
-  taskRepository: {create: jest.fn(), listActiveByBoard: jest.fn(), findInWorkspace: jest.fn()}
+  taskRepository: {create: jest.fn(), listActiveByBoard: jest.fn(), findInWorkspace: jest.fn(), save: jest.fn()}
 }));
 jest.mock('../api/repositories/user.repository', () => ({
   userRepository: {findById: jest.fn(), listActiveEmployees: jest.fn(), findActiveEmployee: jest.fn()}
@@ -23,7 +23,7 @@ const tasks = jest.mocked(taskRepository);
 const users = jest.mocked(userRepository);
 const activity = jest.mocked(activityRepository);
 
-type Method = 'get' | 'post';
+type Method = 'get' | 'post' | 'patch';
 const CSRF = 'csrf-test-token';
 const ID = '507f1f77bcf86cd799439011';
 const token = (userId: string, type: 'user' | 'admin' = 'user') => jwt.sign({userId, type}, env.JWT_SECRET);
@@ -38,7 +38,10 @@ const ROUTES: [Method, string][] = [
   ['get', '/api/members'],
   ['post', '/api/tasks'],
   ['get', `/api/tasks?boardId=${ID}`],
-  ['get', `/api/tasks/${ID}`]
+  ['get', `/api/tasks/${ID}`],
+  ['patch', `/api/tasks/${ID}`],
+  ['post', `/api/tasks/${ID}/reassign`],
+  ['post', `/api/tasks/${ID}/archive`]
 ];
 const send = (m: Method, path: string, bearer?: string) => {
   const r = call(m, path, bearer);
@@ -141,5 +144,49 @@ describe('manager', () => {
     expect(res.body.history[0]).toMatchObject({id: 'ev', type: 'created', actor: {id: 'u1', name: 'M G'}});
     expect(res.body.task.board).toEqual({id: ID, name: 'Web'});
     expect(res.body.task.assignee).toEqual({id: 'e1', name: 'E X'});
+  });
+
+  describe.each([
+    ['patch', `/api/tasks/${ID}`, {title: 'x'}],
+    ['post', `/api/tasks/${ID}/reassign`, {assigneeId: ID}],
+    ['post', `/api/tasks/${ID}/archive`, {}]
+  ] as [Method, string, object][])('%s %s', (method, path, body) => {
+    it('404 for a task in another workspace, nothing saved', async () => {
+      tasks.findInWorkspace.mockResolvedValue(null);
+      users.findActiveEmployee.mockResolvedValue({id: ID, firstName: 'A', lastName: 'B'} as any);
+      const res = await call(method, path, token('u1')).send(body);
+      expect(res.status).toBe(404);
+      expect(tasks.findInWorkspace).toHaveBeenCalledWith(ID, 'w1');
+      expect(tasks.save).not.toHaveBeenCalled();
+    });
+  });
+
+  it('PATCH {} -> 400 VALIDATION_ERROR', async () => {
+    const res = await call('patch', `/api/tasks/${ID}`, token('u1')).send({});
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('PATCH ignores workspaceId and assigneeId in the body', async () => {
+    const t: any = {
+      id: ID, boardId: ID, assigneeId: 'e1', workspaceId: 'w1', createdBy: 'u1', title: 't', description: '',
+      priority: 'low', status: 'not_started', dueDate: null, checklist: [], attachmentRequired: false,
+      lastActivityAt: new Date(), archivedAt: null
+    };
+    tasks.findInWorkspace.mockResolvedValue(t);
+    boards.findInWorkspace.mockResolvedValue({id: ID, name: 'Web'} as any);
+    const res = await call('patch', `/api/tasks/${ID}`, token('u1')).send({title: 'new', workspaceId: 'w9', assigneeId: ID});
+    expect(res.status).toBe(200);
+    expect(t.title).toBe('new');
+    expect(t.workspaceId).toBe('w1');
+    expect(t.assigneeId).toBe('e1');
+    expect(activity.create).toHaveBeenCalledWith(expect.objectContaining({meta: {fields: ['title']}}));
+  });
+
+  it('POST archive -> 204', async () => {
+    tasks.findInWorkspace.mockResolvedValue({id: ID, archivedAt: null} as any);
+    const res = await call('post', `/api/tasks/${ID}/archive`, token('u1')).send({});
+    expect(res.status).toBe(204);
+    expect(tasks.save).toHaveBeenCalled();
   });
 });

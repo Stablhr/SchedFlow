@@ -20,6 +20,21 @@ export const createTaskDto = z.object({
   attachmentRequired: z.boolean().default(false)
 });
 
+export const updateTaskDto = z
+  .object({
+    title: z.string().trim().min(1).max(120),
+    description: z.string().trim().max(2000),
+    dueDate: dateOnly,
+    priority: z.enum(['low', 'medium', 'high']),
+    checklist: z.array(z.object({text: z.string().trim().min(1).max(200), done: z.boolean()})).max(20),
+    attachmentRequired: z.boolean()
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Provide at least one field');
+
+export const reassignTaskDto = z.object({assigneeId: objectId});
+
 export const listTasksQueryDto = z.object({boardId: objectId});
 
+export type UpdateTaskInput = z.infer<typeof updateTaskDto>;
 export type CreateTaskInput = z.infer<typeof createTaskDto>;
