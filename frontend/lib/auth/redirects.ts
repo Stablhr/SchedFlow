@@ -1,7 +1,7 @@
-export type UserType = 'user' | 'admin';
-
-export function getDashboardPath(userType: UserType) {
-  if (userType === 'admin') return '/admin/dashboard';
-  if (userType === 'user') return '/dashboard';
-  return '/customer/dashboard';
+export function getHomePath(user: {
+  type: 'admin' | 'user';
+  role?: 'manager' | 'employee';
+}) {
+  if (user.type === 'admin') return '/admin/dashboard';
+  return user.role === 'manager' ? '/overview' : '/my-tasks';
 }

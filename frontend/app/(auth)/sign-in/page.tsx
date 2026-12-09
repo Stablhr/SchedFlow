@@ -8,6 +8,7 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {useRouter} from 'next/navigation';
 import {login} from '@/lib/api/authApi';
+import {getHomePath} from '@/lib/auth/redirects';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 
 export default function SignInPage() {
@@ -31,13 +32,7 @@ export default function SignInPage() {
     setErrorMessage(null);
     try {
       const users = await login({email, password});
-      if (users.user.type === 'admin') {
-        router.push('/admin/dashboard');
-      } else if (users.user.type === 'user') {
-        router.push('/dashboard');
-      } else {
-        router.push('/dashboard');
-      }
+      router.push(getHomePath(users.user));
     } catch (error) {
       setErrorMessage(getFriendlyErrorMessage(error, 'Failed to sign in'));
     } finally {

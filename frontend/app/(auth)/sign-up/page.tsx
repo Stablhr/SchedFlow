@@ -15,6 +15,7 @@ export default function SignUpPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
+  const [workspaceName, setWorkspaceName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -45,6 +46,7 @@ export default function SignUpPage() {
         username,
         email,
         password,
+        workspaceName,
       });
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error) {
@@ -105,6 +107,20 @@ export default function SignUpPage() {
             placeholder="user@123"
             value={username}
             onChange={e => setUsername(e.target.value)}
+            disabled={isSubmitting}
+            required
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="workspaceName">Workspace name</Label>
+          <Input
+            id="workspaceName"
+            type="text"
+            placeholder="e.g. Dynamic VA"
+            maxLength={80}
+            value={workspaceName}
+            onChange={e => setWorkspaceName(e.target.value)}
             disabled={isSubmitting}
             required
           />
