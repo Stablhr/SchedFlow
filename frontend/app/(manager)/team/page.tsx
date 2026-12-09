@@ -20,7 +20,8 @@ export default function TeamPage() {
 
   const pending = useQuery({
     queryKey: ['invites', 'pending'],
-    queryFn: inviteApi.listPending
+    queryFn: inviteApi.listPending,
+    refetchOnWindowFocus: false
   });
 
   const refresh = () =>

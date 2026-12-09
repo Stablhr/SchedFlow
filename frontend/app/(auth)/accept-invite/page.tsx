@@ -30,7 +30,9 @@ function AcceptInvite() {
     queryKey: ['invites', 'lookup', token],
     queryFn: () => inviteApi.lookup(token),
     enabled: token.length > 0,
-    retry: false
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false
   });
 
   const accept = useMutation({

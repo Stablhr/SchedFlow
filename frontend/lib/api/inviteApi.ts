@@ -10,9 +10,9 @@ export type PendingInvite = {
 
 export const inviteApi = {
   create: async (data: {email: string; firstName: string; lastName: string}) =>
-    (await httpClient.post<PendingInvite>('/invites', data)).data,
+    (await httpClient.post<{invite: PendingInvite}>('/invites', data)).data.invite,
   listPending: async () =>
-    (await httpClient.get<PendingInvite[]>('/invites')).data,
+    (await httpClient.get<{invites: PendingInvite[]}>('/invites')).data.invites,
   revoke: async (id: string) => {
     await httpClient.delete(`/invites/${id}`);
   },
