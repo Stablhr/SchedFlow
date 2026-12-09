@@ -13,7 +13,7 @@ export interface UserDocument extends BaseUserDocument {
 const UserSchema = createBaseUserSchema<UserDocument>();
 
 UserSchema.add({
-  role: {type: String, enum: ['manager', 'employee'], required: true, default: 'manager'},
+  role: {type: String, enum: ['manager', 'employee'], required: true, default: 'employee'},
   workspaceId: {type: Schema.Types.ObjectId, ref: 'Workspace', default: null, index: true},
   status: {type: String, enum: ['active', 'deactivated'], default: 'active'}
 });

@@ -115,6 +115,7 @@ export const inviteService = {
       });
     } catch (err) {
       if ((err as {code?: number}).code === 11000) {
+        await inviteRepository.revoke(String(invite.id)); // drop it from the pending list
         throw new ApiError(409, ErrorCodes.EMAIL_EXISTS, 'Email already exists');
       }
       throw err;

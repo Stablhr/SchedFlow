@@ -174,11 +174,12 @@ describe('accept', () => {
     expect(invites.markAccepted).toHaveBeenCalledWith('i1');
   });
 
-  it('throws 409 EMAIL_EXISTS on a duplicate key and does not mark the invite accepted', async () => {
+  it('throws 409 EMAIL_EXISTS on a duplicate key revokes the invite and does not mark it accepted', async () => {
     invites.findByTokenHash.mockResolvedValue(dbInvite());
     users.create.mockRejectedValue(Object.assign(new Error('dup'), {code: 11000}));
     await reject(inviteService.accept('a'.repeat(64), 'Str0ng!pass'), 409, 'EMAIL_EXISTS');
     expect(invites.markAccepted).not.toHaveBeenCalled();
+    expect(invites.revoke).toHaveBeenCalledWith('i1');
   });
 
   it('rejects an accepted invite with 400 INVITE_INVALID', async () => {
