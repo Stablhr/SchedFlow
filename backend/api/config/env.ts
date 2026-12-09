@@ -16,7 +16,8 @@ const envSchema = z.object({
   SMTP_FROM: z.string().optional(),
   COOKIE_SECURE: z.string().optional(),
   COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).optional(),
-  CORS_ORIGINS: z.string().optional()
+  CORS_ORIGINS: z.string().optional(),
+  APP_URL: z.string().url().default('http://localhost:3000')
 });
 
 const parsed = envSchema.safeParse(process.env);
