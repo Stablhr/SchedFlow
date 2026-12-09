@@ -4,9 +4,9 @@ import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
 
 export const validate =
-  (schema: z.ZodTypeAny) =>
+  (schema: z.ZodTypeAny, source: 'body' | 'query' = 'body') =>
   (req: Request, _res: Response, next: NextFunction) => {
-    const result = schema.safeParse(req.body);
+    const result = schema.safeParse(req[source]);
 
     if (!result.success) {
       const flattened = result.error.flatten();
@@ -19,5 +19,6 @@ export const validate =
       return next(new ApiError(400, ErrorCodes.VALIDATION_ERROR, message, flattened));
     }
 
+    req[source] = result.data; // keep Zod trimmed/stripped output
     next();
   };
