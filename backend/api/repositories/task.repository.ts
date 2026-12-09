@@ -1,7 +1,15 @@
 import {Types} from 'mongoose';
-import {TaskModel} from '../models/Task.model';
+import {TaskDocument, TaskModel} from '../models/Task.model';
 
 export const taskRepository = {
+  create: (data: Partial<TaskDocument>) => TaskModel.create(data),
+
+  listActiveByBoard: (workspaceId: string, boardId: string) =>
+    TaskModel.find({workspaceId, boardId, archivedAt: null}).sort({createdAt: -1}).exec(),
+
+  // Includes archived tasks.
+  findInWorkspace: (id: string, workspaceId: string) => TaskModel.findOne({_id: id, workspaceId}).exec(),
+
   // Map<boardId, number of unarchived tasks>
   async countActiveByBoards(workspaceId: string) {
     const rows = await TaskModel.aggregate<{_id: Types.ObjectId; n: number}>([

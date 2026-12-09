@@ -1,0 +1,131 @@
+process.env.TZ = 'Asia/Manila';
+import {taskService} from '../api/services/task.service';
+import {boardRepository} from '../api/repositories/board.repository';
+import {taskRepository} from '../api/repositories/task.repository';
+import {userRepository} from '../api/repositories/user.repository';
+import {activityRepository} from '../api/repositories/activity.repository';
+
+jest.mock('../api/repositories/board.repository', () => ({boardRepository: {findActiveInWorkspace: jest.fn(), findInWorkspace: jest.fn()}}));
+jest.mock('../api/repositories/task.repository', () => ({
+  taskRepository: {create: jest.fn(), listActiveByBoard: jest.fn(), findInWorkspace: jest.fn()}
+}));
+jest.mock('../api/repositories/user.repository', () => ({
+  userRepository: {findActiveEmployee: jest.fn(), findById: jest.fn()}
+}));
+jest.mock('../api/repositories/activity.repository', () => ({
+  activityRepository: {create: jest.fn(), listByTask: jest.fn()}
+}));
+
+const boards = jest.mocked(boardRepository);
+const tasks = jest.mocked(taskRepository);
+const users = jest.mocked(userRepository);
+const activity = jest.mocked(activityRepository);
+
+const ID = '507f1f77bcf86cd799439011';
+const BOARD = '507f1f77bcf86cd799439012';
+const ASSIGNEE = '507f1f77bcf86cd799439013';
+const member = {userId: 'm1', role: 'manager' as const, workspaceId: 'w1'};
+const dto = {
+  boardId: BOARD,
+  title: 'Ship it',
+  description: '',
+  assigneeId: ASSIGNEE,
+  dueDate: '2026-12-31',
+  priority: 'medium' as const,
+  checklist: [{text: 'a'}, {text: 'b'}],
+  attachmentRequired: false
+};
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  tasks.create.mockImplementation(async (d: any) => ({id: ID, lastActivityAt: new Date(), ...d}) as any);
+});
+
+describe('create', () => {
+  it('creates the task and writes one created event', async () => {
+    boards.findActiveInWorkspace.mockResolvedValue({id: BOARD, name: 'Web'} as any);
+    users.findActiveEmployee.mockResolvedValue({id: ASSIGNEE, firstName: 'Ann', lastName: 'Lee'} as any);
+    const task = await taskService.create(member, dto);
+    expect(tasks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: 'w1',
+        createdBy: 'm1',
+        status: 'not_started',
+        checklist: [
+          {text: 'a', done: false},
+          {text: 'b', done: false}
+        ]
+      })
+    );
+    expect(activity.create).toHaveBeenCalledTimes(1);
+    expect(activity.create).toHaveBeenCalledWith(
+      expect.objectContaining({type: 'created', taskId: ID, actorId: 'm1', workspaceId: 'w1'})
+    );
+    expect(task.assignee).toEqual({id: ASSIGNEE, name: 'Ann Lee'});
+    expect(task.selfAdded).toBe(false);
+  });
+
+  it('stores the due date at UTC midnight and returns it unchanged', async () => {
+    boards.findActiveInWorkspace.mockResolvedValue({id: BOARD, name: 'Web'} as any);
+    users.findActiveEmployee.mockResolvedValue({id: ASSIGNEE, firstName: 'Ann', lastName: 'Lee'} as any);
+    const task = await taskService.create(member, dto);
+    expect(tasks.create.mock.calls[0][0].dueDate).toEqual(new Date('2026-12-31T00:00:00.000Z'));
+    expect(task.dueDate).toBe('2026-12-31');
+  });
+
+  it('404 when the board is missing or foreign', async () => {
+    boards.findActiveInWorkspace.mockResolvedValue(null);
+    await expect(taskService.create(member, dto)).rejects.toMatchObject({statusCode: 404, code: 'NOT_FOUND'});
+    expect(tasks.create).not.toHaveBeenCalled();
+  });
+
+  it('400 INVALID_ASSIGNEE when the assignee is not an active employee here', async () => {
+    boards.findActiveInWorkspace.mockResolvedValue({id: BOARD} as any);
+    users.findActiveEmployee.mockResolvedValue(null);
+    await expect(taskService.create(member, dto)).rejects.toMatchObject({statusCode: 400, code: 'INVALID_ASSIGNEE'});
+    expect(tasks.create).not.toHaveBeenCalled();
+    expect(activity.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('get', () => {
+  it('404 for a task in another workspace', async () => {
+    tasks.findInWorkspace.mockResolvedValue(null);
+    await expect(taskService.get('w1', ID)).rejects.toMatchObject({statusCode: 404});
+    expect(tasks.findInWorkspace).toHaveBeenCalledWith(ID, 'w1');
+  });
+
+  it('404 for a malformed id without a lookup', async () => {
+    await expect(taskService.get('w1', 'abc')).rejects.toMatchObject({statusCode: 404});
+    expect(tasks.findInWorkspace).not.toHaveBeenCalled();
+  });
+
+  it('returns history newest first with one user lookup per distinct actor', async () => {
+    tasks.findInWorkspace.mockResolvedValue({
+      id: ID,
+      boardId: BOARD,
+      assigneeId: ASSIGNEE,
+      createdBy: 'm1',
+      title: 't',
+      description: '',
+      priority: 'low',
+      status: 'not_started',
+      dueDate: new Date('2026-12-31T00:00:00Z'),
+      checklist: [{text: 'a', done: true}],
+      attachmentRequired: false,
+      lastActivityAt: new Date(),
+      archivedAt: new Date('2026-12-01')
+    } as any);
+    boards.findInWorkspace.mockResolvedValue({id: BOARD, name: 'Old'} as any);
+    users.findById.mockImplementation(async (id: string) => ({id, firstName: id, lastName: 'X'}) as any);
+    activity.listByTask.mockResolvedValue([
+      {id: 'e2', type: 'edited', at: new Date(), actorId: 'm1', meta: {fields: ['title']}},
+      {id: 'e1', type: 'created', at: new Date(), actorId: 'm1'}
+    ] as any);
+    const {task, history} = await taskService.get('w1', ID);
+    expect(task.progress).toEqual({done: 1, total: 1});
+    expect(history.map((h) => h.id)).toEqual(['e2', 'e1']);
+    expect(history[0].actor).toEqual({id: 'm1', name: 'm1 X'});
+    expect(users.findById.mock.calls.filter(([id]) => id === 'm1')).toHaveLength(1);
+  });
+});

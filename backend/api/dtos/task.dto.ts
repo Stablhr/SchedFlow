@@ -1,0 +1,25 @@
+import {z} from 'zod';
+import {fromDateOnly, toDateOnly} from '../utils/dateOnly';
+
+const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid id');
+
+// Round-trip check rejects impossible dates like 2026-02-30.
+const dateOnly = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+  .refine((s) => !Number.isNaN(fromDateOnly(s).getTime()) && toDateOnly(fromDateOnly(s)) === s, 'Invalid date');
+
+export const createTaskDto = z.object({
+  boardId: objectId,
+  title: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(2000).default(''),
+  assigneeId: objectId,
+  dueDate: dateOnly,
+  priority: z.enum(['low', 'medium', 'high']).default('medium'),
+  checklist: z.array(z.object({text: z.string().trim().min(1).max(200)})).max(20).default([]),
+  attachmentRequired: z.boolean().default(false)
+});
+
+export const listTasksQueryDto = z.object({boardId: objectId});
+
+export type CreateTaskInput = z.infer<typeof createTaskDto>;
