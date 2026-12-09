@@ -65,7 +65,7 @@ export const taskApi = {
       assigneeId: string;
       checklist: {text: string}[];
     }
-  ) => (await httpClient.post<{task: TaskDetail}>('/tasks', data)).data.task,
+  ) => (await httpClient.post<{task: TaskSummary}>('/tasks', data)).data.task,
   update: async (id: string, data: Partial<TaskInput>) =>
     (await httpClient.patch<{task: TaskDetail}>(`/tasks/${id}`, data)).data
       .task,

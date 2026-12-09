@@ -23,7 +23,7 @@ const MONTHS = [
 ];
 
 // Parse the parts ourselves: new Date('YYYY-MM-DD') is UTC and can shift a day.
-function formatDue(s: string | null) {
+export function formatDue(s: string | null) {
   if (!s) return null;
   const [, m, d] = s.split('-').map(Number);
   return `${MONTHS[m - 1]} ${d}`;
