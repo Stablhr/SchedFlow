@@ -77,6 +77,10 @@ export function getFriendlyErrorMessage(
         return 'This invite link is not valid.';
       case 'INVITE_EXPIRED':
         return 'This invite has expired. Please ask for a new one.';
+      case 'INVALID_ASSIGNEE':
+        return "That person can't take tasks. Pick an active team member.";
+      case 'TASK_ARCHIVED':
+        return "This task is archived and can't be changed.";
       case 'RATE_LIMIT_EXCEEDED':
         return 'Too many requests. Please wait a moment and try again.';
       case 'NETWORK_ERROR':

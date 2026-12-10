@@ -48,6 +48,14 @@ export const invitePublicLimiter = makeLimiter({
   handler: rateLimitHandler
 });
 
+export const workspaceLimiter = makeLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: rateLimitHandler
+});
+
 export const authReadLimiter = makeLimiter({
   windowMs: 15 * 60 * 1000,
   max: 50,

@@ -6,6 +6,12 @@ export const userRepository = {
 
   findById: (id: string) => UserModel.findById(id).exec(),
 
+  listActiveEmployees: (workspaceId: string) =>
+    UserModel.find({workspaceId, role: 'employee', status: 'active'}).sort({firstName: 1}).exec(),
+
+  findActiveEmployee: (id: string, workspaceId: string) =>
+    UserModel.findOne({_id: id, workspaceId, role: 'employee', status: 'active'}).exec(),
+
   listAll: () => UserModel.find({}).exec(),
 
   create: (data: Partial<UserDocument>) => UserModel.create(data),

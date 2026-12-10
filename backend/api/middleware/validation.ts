@@ -4,9 +4,9 @@ import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
 
 export const validate =
-  (schema: z.ZodTypeAny) =>
+  (schema: z.ZodTypeAny, source: 'body' | 'query' = 'body') =>
   (req: Request, _res: Response, next: NextFunction) => {
-    const result = schema.safeParse(req.body);
+    const result = schema.safeParse(req[source]);
 
     if (!result.success) {
       const flattened = result.error.flatten();
@@ -19,5 +19,7 @@ export const validate =
       return next(new ApiError(400, ErrorCodes.VALIDATION_ERROR, message, flattened));
     }
 
+    // shortcut: Express 4 lets us overwrite req.query; on an Express 5 upgrade store parsed query on res.locals instead.
+    req[source] = result.data; // keep Zod trimmed/stripped output
     next();
   };
