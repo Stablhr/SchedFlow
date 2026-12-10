@@ -12,5 +12,9 @@ export const workspaceRepository = {
   setJoinCode: (id: string, joinCode: string) =>
     WorkspaceModel.updateOne({_id: id}, {joinCode}).exec(),
 
+  // Only writes when the workspace still has no code (null matches a missing field).
+  setJoinCodeIfMissing: (id: string, joinCode: string) =>
+    WorkspaceModel.updateOne({_id: id, joinCode: null}, {joinCode}).exec(),
+
   deleteById: (id: string) => WorkspaceModel.deleteOne({_id: id}).exec()
 };

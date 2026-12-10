@@ -25,6 +25,9 @@ async function withUniqueCode<T>(fn: (code: string) => Promise<T>): Promise<T> {
 async function loadAccount(userId: string) {
   const user = await userRepository.findById(userId);
   if (!user) throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated');
+  if (user.status === 'deactivated') {
+    throw new ApiError(403, ErrorCodes.ACCOUNT_DEACTIVATED, 'Account is deactivated');
+  }
   return user;
 }
 
@@ -67,7 +70,10 @@ export const joinService = {
     if (!ws) throw new ApiError(404, ErrorCodes.JOIN_CODE_INVALID, 'Join code not found');
 
     const requestedAt = new Date();
-    await userRepository.setJoinRequest(userId, String(ws.id), requestedAt);
+    const saved = await userRepository.setJoinRequest(userId, String(ws.id), requestedAt);
+    if (!saved) {
+      throw new ApiError(409, ErrorCodes.LEAVE_WORKSPACE_FIRST, 'Leave your current workspace first');
+    }
     return {request: {workspaceName: ws.name, requestedAt, declined: false}};
   },
 
@@ -88,7 +94,14 @@ export const joinService = {
     const ws = await workspaceRepository.findById(workspaceId);
     if (!ws) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Workspace not found');
     if (ws.joinCode) return {code: ws.joinCode};
-    return joinService.resetJoinCode(workspaceId);
+    const code = await withUniqueCode(async (c) => {
+      const res = await workspaceRepository.setJoinCodeIfMissing(workspaceId, c);
+      return res.matchedCount ? c : null;
+    });
+    if (code) return {code};
+    // Another request set it first: return the stored one.
+    const fresh = await workspaceRepository.findById(workspaceId);
+    return {code: fresh!.joinCode!};
   },
 
   async resetJoinCode(workspaceId: string) {

@@ -17,7 +17,7 @@ jest.mock('../api/repositories/user.repository', () => ({
   }
 }));
 jest.mock('../api/repositories/workspace.repository', () => ({
-  workspaceRepository: {findById: jest.fn(), findByJoinCode: jest.fn(), setJoinCode: jest.fn()}
+  workspaceRepository: {findById: jest.fn(), findByJoinCode: jest.fn(), setJoinCode: jest.fn(), setJoinCodeIfMissing: jest.fn()}
 }));
 
 const users = jest.mocked(userRepository);
@@ -33,7 +33,10 @@ const call = (method: Method, path: string, bearer?: string) => {
   return bearer ? r.set('Authorization', `Bearer ${bearer}`) : r;
 };
 const asUser = (u: object) => users.findById.mockResolvedValue({id: 'u1', status: 'active', ...u} as any);
-const loose = () => asUser({role: 'employee', workspaceId: null});
+const loose = () => {
+  asUser({role: 'employee', workspaceId: null});
+  users.setJoinRequest.mockResolvedValue({} as any);
+};
 
 beforeEach(() => jest.resetAllMocks());
 
@@ -80,6 +83,26 @@ describe('employee side', () => {
     const res = await call('post', '/api/join', token('u1')).send({code: 'K7P4QX'});
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('LEAVE_WORKSPACE_FIRST');
+  });
+
+  it('request that loses a race with an approve -> 409', async () => {
+    loose();
+    workspaces.findByJoinCode.mockResolvedValue({id: WS, name: 'A'} as any);
+    users.setJoinRequest.mockResolvedValue(null);
+    const res = await call('post', '/api/join', token('u1')).send({code: 'K7P4QX'});
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('LEAVE_WORKSPACE_FIRST');
+  });
+
+  it('deactivated user -> 403 on join and leave', async () => {
+    asUser({role: 'employee', workspaceId: null, status: 'deactivated'});
+    for (const [path, body] of [['/api/join', {code: 'K7P4QX'}], ['/api/join/leave', {}]] as const) {
+      const res = await call('post', path, token('u1')).send(body);
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('ACCOUNT_DEACTIVATED');
+    }
+    expect(users.setJoinRequest).not.toHaveBeenCalled();
+    expect(users.leaveWorkspace).not.toHaveBeenCalled();
   });
 
   it('a second code replaces the first request', async () => {
@@ -157,9 +180,18 @@ describe('leader side', () => {
   it('GET join-code lazily generates and saves one', async () => {
     asManager();
     workspaces.findById.mockResolvedValue({} as any);
+    workspaces.setJoinCodeIfMissing.mockResolvedValue({matchedCount: 1} as any);
     const res = await call('get', '/api/workspace/join-code', token('u1'));
     expect(res.body.code).toMatch(/^[A-Z2-9]{6}$/);
-    expect(workspaces.setJoinCode).toHaveBeenCalledWith(WS, res.body.code);
+    expect(workspaces.setJoinCodeIfMissing).toHaveBeenCalledWith(WS, res.body.code);
+  });
+
+  it('lazy code lost a race: returns the stored code', async () => {
+    asManager();
+    workspaces.findById.mockResolvedValueOnce({} as any).mockResolvedValueOnce({joinCode: 'WINNER'} as any);
+    workspaces.setJoinCodeIfMissing.mockResolvedValue({matchedCount: 0} as any);
+    const res = await call('get', '/api/workspace/join-code', token('u1'));
+    expect(res.body).toEqual({code: 'WINNER'});
   });
 
   it('reset saves a new code; the old one then 404s on join', async () => {
@@ -168,9 +200,13 @@ describe('leader side', () => {
     expect(res.status).toBe(200);
     expect(workspaces.setJoinCode).toHaveBeenCalledWith(WS, res.body.code);
 
+    const fresh = res.body.code;
     loose();
-    workspaces.findByJoinCode.mockResolvedValue(null);
-    expect((await call('post', '/api/join', token('u2')).send({code: 'K7P4QX'})).status).toBe(404);
+    workspaces.findByJoinCode.mockImplementation(async (c) => (c === fresh ? ({id: WS, name: 'W'} as any) : null));
+    const old = await call('post', '/api/join', token('u2')).send({code: 'k7p-4qx'});
+    expect(workspaces.findByJoinCode).toHaveBeenCalledWith('K7P4QX');
+    expect(old.status).toBe(404);
+    expect((await call('post', '/api/join', token('u2')).send({code: fresh})).status).toBe(200);
   });
 
   it('retries on a duplicate-key collision', async () => {

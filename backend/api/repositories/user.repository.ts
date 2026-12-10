@@ -23,8 +23,8 @@ export const userRepository = {
       .exec(),
 
   setJoinRequest: (userId: string, workspaceId: string, requestedAt: Date) =>
-    UserModel.updateOne(
-      {_id: userId},
+    UserModel.findOneAndUpdate(
+      {_id: userId, role: 'employee', workspaceId: null, status: 'active'},
       {$set: {joinRequest: {workspaceId, requestedAt, declinedAt: null}}}
     ).exec(),
 
@@ -38,6 +38,7 @@ export const userRepository = {
         _id: userId,
         role: 'employee',
         workspaceId: null,
+        status: 'active',
         'joinRequest.workspaceId': workspaceId,
         'joinRequest.declinedAt': null
       },
