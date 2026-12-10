@@ -17,9 +17,8 @@ export async function uploadFile(file: File, s: UploadSignature) {
   );
   const json = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new UploadError(
-      `Upload failed for ${file.name}: ${json?.error?.message ?? 'please try again.'}`
-    );
+    console.error('Cloudinary upload failed', json?.error?.message);
+    throw new UploadError(`Upload failed for ${file.name}. Please try again.`);
   }
   return {
     publicId: json.public_id as string,

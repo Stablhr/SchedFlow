@@ -86,7 +86,7 @@ export function getFriendlyErrorMessage(
       case 'ATTACHMENT_REQUIRED':
         return 'Please attach a file before submitting.';
       case 'INVALID_ATTACHMENT':
-        return error.message;
+        return "One of your files couldn't be accepted. Use PDF, PNG, JPG, DOCX or XLSX files up to 10 MB.";
       case 'UPLOADS_NOT_CONFIGURED':
         return 'File uploads are not set up yet. Submit without a file or ask your manager.';
       case 'RATE_LIMIT_EXCEEDED':
