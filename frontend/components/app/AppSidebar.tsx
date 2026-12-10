@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 import {usePathname, useRouter} from 'next/navigation';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
+import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {joinApi} from '@/lib/api/joinApi';
 import {LogOut} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -28,10 +29,14 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
+  const leaveBtn = useRef<HTMLButtonElement>(null);
   const leave = useMutation({
     mutationFn: joinApi.leave,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({queryKey: meQueryKey});
+      queryClient.removeQueries({
+        predicate: q => q.queryKey[0] !== meQueryKey[0]
+      });
+      await queryClient.refetchQueries({queryKey: meQueryKey});
       router.replace('/join');
     }
   });
@@ -87,7 +92,12 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
                 Leave {workspace.name}? Your open tasks stay with your leader.
               </p>
               {leave.isError && (
-                <p role="alert">Couldn&apos;t leave. Please try again.</p>
+                <p role="alert">
+                  {getFriendlyErrorMessage(
+                    leave.error,
+                    "Couldn't leave. Please try again."
+                  )}
+                </p>
               )}
               <div className="flex gap-2">
                 <Button
@@ -102,7 +112,11 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
                   size="sm"
                   variant="outline"
                   className="rounded-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
-                  onClick={() => setConfirming(false)}
+                  onClick={() => {
+                    leave.reset();
+                    setConfirming(false);
+                    setTimeout(() => leaveBtn.current?.focus());
+                  }}
                   disabled={leave.isPending}
                 >
                   Cancel
@@ -111,6 +125,7 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
             </div>
           ) : (
             <button
+              ref={leaveBtn}
               type="button"
               onClick={() => setConfirming(true)}
               className="text-sm text-sidebar-muted-foreground underline outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"

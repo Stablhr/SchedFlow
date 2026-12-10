@@ -36,10 +36,14 @@ export default function JoinPage() {
   const declined = !!status.data?.request?.declined;
 
   useEffect(() => {
-    if (me.isError && isAuthError(me.error)) router.replace('/sign-in');
+    if (
+      (me.isError && isAuthError(me.error)) ||
+      (status.isError && isAuthError(status.error))
+    )
+      router.replace('/sign-in');
     else if (user && !isEmployee) router.replace(getHomePath(user));
     else if (hasWorkspace) router.replace('/my-tasks');
-  }, [me.isError, me.error, user, isEmployee, hasWorkspace, router]);
+  }, [me.isError, me.error, status.isError, status.error, user, isEmployee, hasWorkspace, router]);
 
   // Each poll (or an approved status) re-checks `me` so approval flips us to /my-tasks.
   useEffect(() => {
@@ -48,17 +52,42 @@ export default function JoinPage() {
     }
   }, [pending, status.data?.inWorkspace, status.dataUpdatedAt, queryClient]);
 
+  const cancel = useMutation({
+    mutationFn: joinApi.cancel,
+    onSuccess: () => queryClient.invalidateQueries({queryKey: ['join']})
+  });
+
   const send = useMutation({
     mutationFn: joinApi.request,
+    onMutate: () => cancel.reset(),
     onSuccess: () => {
       setCode('');
       return queryClient.invalidateQueries({queryKey: ['join']});
     }
   });
-  const cancel = useMutation({
-    mutationFn: joinApi.cancel,
-    onSuccess: () => queryClient.invalidateQueries({queryKey: ['join']})
-  });
+  if (status.isError && !isAuthError(status.error)) {
+    return (
+      <div className="space-y-4">
+        <p role="alert" className="text-sm text-destructive">
+          {getFriendlyErrorMessage(
+            status.error,
+            "We couldn't load your join status. Please try again."
+          )}
+        </p>
+        <Button onClick={() => status.refetch()}>Try again</Button>
+        <div>
+          <button
+            type="button"
+            onClick={() => logout.mutate()}
+            disabled={logout.isPending}
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            Sign out
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!isEmployee || hasWorkspace || !status.data) return <Loading />;
 
@@ -80,11 +109,8 @@ export default function JoinPage() {
       {pending ? (
         <div className="space-y-4" aria-live="polite">
           <p>
-            Waiting for your leader to approve your request to join{' '}
-            <span className="font-semibold">
-              {status.data.request?.workspaceName}
-            </span>
-            .
+            Request sent to {status.data.request?.workspaceName}. Waiting for
+            your leader to approve.
           </p>
           <Button
             variant="outline"
@@ -105,7 +131,7 @@ export default function JoinPage() {
           {declined && (
             <p role="alert" className="text-sm text-destructive">
               Your request to join {status.data.request?.workspaceName} was
-              declined. You can try another code.
+              declined.
             </p>
           )}
           <div className="space-y-2">
