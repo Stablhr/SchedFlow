@@ -10,7 +10,7 @@ import {submissionRepository} from '../api/repositories/submission.repository';
 import {fileStorage} from '../api/services/fileStorage';
 
 jest.mock('../api/repositories/board.repository', () => ({boardRepository: {findInWorkspace: jest.fn()}}));
-jest.mock('../api/repositories/task.repository', () => ({taskRepository: {findInWorkspace: jest.fn(), save: jest.fn()}}));
+jest.mock('../api/repositories/task.repository', () => ({taskRepository: {findInWorkspace: jest.fn(), claimSubmit: jest.fn(), unclaimSubmit: jest.fn()}}));
 jest.mock('../api/repositories/user.repository', () => ({userRepository: {findById: jest.fn()}}));
 jest.mock('../api/repositories/activity.repository', () => ({activityRepository: {create: jest.fn(), listByTask: jest.fn()}}));
 jest.mock('../api/repositories/submission.repository', () => ({
@@ -64,6 +64,8 @@ beforeEach(() => {
   activity.listByTask.mockResolvedValue([]);
   subs.listByTask.mockResolvedValue([]);
   subs.create.mockImplementation(async (d: any) => ({id: SUB, createdAt: new Date(), ...d}) as any);
+  tasks.claimSubmit.mockImplementation(async () => taskDoc({status: 'submitted', submittedAt: new Date()}));
+  tasks.unclaimSubmit.mockResolvedValue({} as any);
 });
 
 describe('POST /api/my/tasks/:id/uploads', () => {
@@ -103,18 +105,17 @@ describe('POST /api/my/tasks/:id/submissions', () => {
   const found = (over: object = {}) => files.inspect.mockResolvedValue({bytes: 1000, format: 'pdf', folder: FOLDER, ...over});
   const expectNothingSaved = () => {
     expect(subs.create).not.toHaveBeenCalled();
-    expect(tasks.save).not.toHaveBeenCalled();
+    expect(tasks.claimSubmit).not.toHaveBeenCalled();
     expect(activity.create).not.toHaveBeenCalled();
   };
 
   it('summary-only submission moves the task to submitted and writes a submitted event', async () => {
-    const task = taskDoc();
-    tasks.findInWorkspace.mockResolvedValue(task);
+    tasks.findInWorkspace.mockResolvedValue(taskDoc());
     files.isConfigured.mockReturnValue(false); // summary-only works without Cloudinary
     const res = await submit({summary: '  Done it  '});
     expect(res.status).toBe(201);
     expect(res.body.task.status).toBe('submitted');
-    expect(task.submittedAt).toBeInstanceOf(Date);
+    expect(tasks.claimSubmit).toHaveBeenCalledWith(ID, WS, ME);
     expect(subs.create).toHaveBeenCalledWith(expect.objectContaining({summary: 'Done it', attachments: []}));
     expect(activity.create).toHaveBeenCalledWith(expect.objectContaining({type: 'submitted', meta: {submissionId: SUB, files: 0}}));
   });
@@ -202,6 +203,23 @@ describe('POST /api/my/tasks/:id/submissions', () => {
   it("404 for a teammate's task", async () => {
     tasks.findInWorkspace.mockResolvedValue(taskDoc({assigneeId: OTHER}));
     expect((await submit({summary: 's'})).status).toBe(404);
+  });
+  it('losing a concurrent double submit -> 409, no submission or event', async () => {
+    tasks.findInWorkspace.mockResolvedValue(taskDoc());
+    tasks.claimSubmit.mockResolvedValue(null);
+    const res = await submit({summary: 's'});
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('INVALID_TRANSITION');
+    expect(subs.create).not.toHaveBeenCalled();
+    expect(activity.create).not.toHaveBeenCalled();
+  });
+  it('a failed submission save reverts the claim so the employee can retry', async () => {
+    tasks.findInWorkspace.mockResolvedValue(taskDoc());
+    subs.create.mockRejectedValue(new Error('db down'));
+    const res = await submit({summary: 's'});
+    expect(res.status).toBe(500);
+    expect(tasks.unclaimSubmit).toHaveBeenCalledWith(ID);
+    expect(activity.create).not.toHaveBeenCalled();
   });
 });
 

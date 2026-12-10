@@ -47,20 +47,24 @@ export const submissionService = {
       return {publicId: a.publicId, resourceType: a.resourceType, format: file.format, name: a.name, size: file.bytes};
     });
 
-    // shortcut: two submits racing past the in_progress check both save; use a conditional status update if that shows up.
-    const submission = await submissionRepository.create({
-      workspaceId: member.workspaceId as unknown as Types.ObjectId,
-      taskId: task.id as Types.ObjectId,
-      employeeId: member.userId as unknown as Types.ObjectId,
-      summary: dto.summary,
-      attachments
-    });
-    task.status = 'submitted';
-    task.submittedAt = new Date();
-    task.lastActivityAt = task.submittedAt;
-    await taskRepository.save(task);
-    await record(member, task, 'submitted', {submissionId: String(submission.id), files: attachments.length});
-    return {task: await detailOf(task, member.workspaceId)};
+    // A double click sends two requests: only the one that claims the task writes a submission.
+    const claimed = await taskRepository.claimSubmit(String(task.id), member.workspaceId, member.userId);
+    if (!claimed) throw new ApiError(409, ErrorCodes.INVALID_TRANSITION, 'Task is already submitted');
+    let submission;
+    try {
+      submission = await submissionRepository.create({
+        workspaceId: member.workspaceId as unknown as Types.ObjectId,
+        taskId: claimed.id as Types.ObjectId,
+        employeeId: member.userId as unknown as Types.ObjectId,
+        summary: dto.summary,
+        attachments
+      });
+    } catch (error) {
+      await taskRepository.unclaimSubmit(String(claimed.id)).catch(() => undefined); // best effort
+      throw error;
+    }
+    await record(member, claimed, 'submitted', {submissionId: String(submission.id), files: attachments.length});
+    return {task: await detailOf(claimed, member.workspaceId)};
   },
 
   // The workspace manager, or the employee the task is currently assigned to; anything else is a 404.
