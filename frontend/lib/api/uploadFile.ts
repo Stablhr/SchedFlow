@@ -1,5 +1,7 @@
 import type {UploadSignature} from './myTaskApi';
 
+export class UploadError extends Error {}
+
 // Browser -> Cloudinary directly (different host, no cookies), so not through httpClient.
 export async function uploadFile(file: File, s: UploadSignature) {
   const body = new FormData();
@@ -15,7 +17,9 @@ export async function uploadFile(file: File, s: UploadSignature) {
   );
   const json = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(json?.error?.message ?? `Upload of ${file.name} failed.`);
+    throw new UploadError(
+      `Upload failed for ${file.name}: ${json?.error?.message ?? 'please try again.'}`
+    );
   }
   return {
     publicId: json.public_id as string,

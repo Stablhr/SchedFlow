@@ -6,7 +6,7 @@ import {Button} from '@/components/ui/button';
 import {fieldClass} from '@/components/tasks/TaskForm';
 import {formatDue} from '@/components/boards/TaskCard';
 import {myTaskApi} from '@/lib/api/myTaskApi';
-import {uploadFile} from '@/lib/api/uploadFile';
+import {UploadError, uploadFile} from '@/lib/api/uploadFile';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import type {TaskDetail} from '@/lib/api/taskApi';
 import {ACCEPT, MAX_BYTES, MAX_FILES, validateFiles} from '@/lib/tasks/fileRules';
@@ -26,7 +26,19 @@ export function SubmitWorkSheet({
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => summaryRef.current?.focus(), []);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // Native modal: focus trap, inert background and Esc come from the browser.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const d = dialogRef.current;
+    if (d && !d.open) d.showModal();
+    summaryRef.current?.focus();
+    return () => {
+      d?.close();
+      opener?.focus();
+    };
+  }, []);
 
   const submit = useMutation({
     mutationFn: async () => {
@@ -49,24 +61,29 @@ export function SubmitWorkSheet({
       onClose();
     },
     onError: e =>
-      setError(getFriendlyErrorMessage(e, 'Unable to submit your work.'))
+      setError(
+        e instanceof UploadError
+          ? e.message
+          : getFriendlyErrorMessage(e, 'Unable to submit your work.')
+      )
   });
 
   const due = formatDue(task.dueDate);
   const pending = submit.isPending;
-  const canSubmit = summary.trim().length > 0 && !pending;
+  const needsFile = task.attachmentRequired && files.length === 0;
+  const canSubmit = summary.trim().length > 0 && !needsFile && !pending;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-stretch justify-center bg-foreground/40 sm:items-center sm:p-6"
-      onKeyDown={e => e.key === 'Escape' && !pending && onClose()}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="submit-title"
+      className="m-0 h-full max-h-none w-full max-w-none overflow-y-auto bg-background p-5 text-foreground backdrop:bg-foreground/40 sm:m-auto sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:rounded-2xl sm:border sm:border-border"
+      onCancel={e => {
+        e.preventDefault();
+        if (!pending) onClose();
+      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="submit-title"
-        className="flex w-full flex-col gap-4 overflow-y-auto bg-background p-5 sm:max-w-lg sm:rounded-2xl sm:border sm:border-border"
-      >
+      <div className="flex flex-col gap-4">
         <div className="space-y-1">
           <h2 id="submit-title" className="text-xl font-semibold">
             {task.title}
@@ -112,6 +129,11 @@ export function SubmitWorkSheet({
           <p className="text-xs text-muted-foreground">
             PDF, PNG, JPG, DOCX or XLSX · up to {MAX_FILES} files · 10 MB each
           </p>
+          {needsFile && (
+            <p className="text-xs text-destructive">
+              An attachment is required to submit.
+            </p>
+          )}
           {files.length > 0 && (
             <ul className="space-y-1">
               {files.map((f, i) => (
@@ -154,6 +176,6 @@ export function SubmitWorkSheet({
           </Button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
