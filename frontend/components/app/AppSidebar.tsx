@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import {usePathname} from 'next/navigation';
+import {useState} from 'react';
+import {usePathname, useRouter} from 'next/navigation';
+import {useMutation, useQueryClient} from '@tanstack/react-query';
+import {joinApi} from '@/lib/api/joinApi';
 import {LogOut} from 'lucide-react';
 import {Button} from '@/components/ui/button';
-import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
+import {meQueryKey, useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
 
 const links = {
@@ -22,6 +25,16 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
   const {data} = useMeQuery();
   const logout = useLogout();
   const workspace = data?.user.type === 'user' ? data.user.workspace : null;
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const leave = useMutation({
+    mutationFn: joinApi.leave,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({queryKey: meQueryKey});
+      router.replace('/join');
+    }
+  });
 
   return (
     <aside className="flex rounded-3xl shadow-[0_8px_30px_rgb(15_23_42/0.08)] w-64 shrink-0 flex-col gap-6 bg-sidebar p-6 text-sidebar-foreground">
@@ -66,6 +79,45 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
           Clarity, not surveillance. Only task updates are tracked. No
           screenshots or keystrokes.
         </p>
+        {role === 'employee' &&
+          workspace &&
+          (confirming ? (
+            <div className="space-y-2 text-sm">
+              <p>
+                Leave {workspace.name}? Your open tasks stay with your leader.
+              </p>
+              {leave.isError && (
+                <p role="alert">Couldn&apos;t leave. Please try again.</p>
+              )}
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  className="rounded-full"
+                  onClick={() => leave.mutate()}
+                  disabled={leave.isPending}
+                >
+                  Leave
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
+                  onClick={() => setConfirming(false)}
+                  disabled={leave.isPending}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="text-sm text-sidebar-muted-foreground underline outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+            >
+              Leave workspace
+            </button>
+          ))}
         <Button
           variant="outline"
           className="w-full rounded-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"

@@ -28,7 +28,9 @@ export default function RoleGuard({
 
   const user = isSuccess ? data.user : null;
   const isSignedOut = isError && isAuthError(error);
-  const isBlocked = user?.type === 'user' && user.workspace === null;
+  const noWs = user?.type === 'user' && user.workspace === null;
+  const isBlocked = noWs && user.role === 'manager';
+  const needsJoin = noWs && user.role === 'employee';
   const isAllowed =
     user?.type === 'user' && (allow === 'user' || user.role === allow);
 
@@ -37,10 +39,14 @@ export default function RoleGuard({
       signedOutOnce.current = true;
       signOut(undefined, {onSettled: () => setNoWorkspace(true)});
     }
+    if (needsJoin) {
+      router.replace('/join');
+      return;
+    }
     if (signedOutOnce.current) return; // keep the NO_WORKSPACE message, no redirect
     if (isSignedOut) router.replace('/sign-in');
     else if (user && !isAllowed) router.replace(getHomePath(user));
-  }, [isBlocked, isSignedOut, user, isAllowed, router, signOut]);
+  }, [isBlocked, needsJoin, isSignedOut, user, isAllowed, router, signOut]);
 
   if (noWorkspace) {
     return (
@@ -58,7 +64,7 @@ export default function RoleGuard({
     );
   }
 
-  if (isLoading || isFetching || isError || !isAllowed || isBlocked) return <Loading />;
+  if (isLoading || isFetching || isError || !isAllowed || isBlocked || needsJoin) return <Loading />;
 
   return <>{children}</>;
 }

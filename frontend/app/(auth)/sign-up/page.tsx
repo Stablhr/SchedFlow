@@ -15,6 +15,7 @@ export default function SignUpPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
+  const [role, setRole] = useState<'manager' | 'employee'>('manager');
   const [workspaceName, setWorkspaceName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +47,8 @@ export default function SignUpPage() {
         username,
         email,
         password,
-        workspaceName,
+        role,
+        ...(role === 'manager' && {workspaceName})
       });
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error) {
@@ -112,19 +114,44 @@ export default function SignUpPage() {
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="workspaceName">Workspace name</Label>
-          <Input
-            id="workspaceName"
-            type="text"
-            placeholder="e.g. Dynamic VA"
-            maxLength={80}
-            value={workspaceName}
-            onChange={e => setWorkspaceName(e.target.value)}
-            disabled={isSubmitting}
-            required
-          />
-        </div>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">I&apos;m signing up as</legend>
+          {(
+            [
+              ['manager', "I'm a leader"],
+              ['employee', "I'm an employee"]
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="role"
+                value={value}
+                checked={role === value}
+                onChange={() => setRole(value)}
+                disabled={isSubmitting}
+                className="accent-primary"
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+
+        {role === 'manager' && (
+          <div className="space-y-2">
+            <Label htmlFor="workspaceName">Workspace name</Label>
+            <Input
+              id="workspaceName"
+              type="text"
+              placeholder="e.g. Dynamic VA"
+              maxLength={80}
+              value={workspaceName}
+              onChange={e => setWorkspaceName(e.target.value)}
+              disabled={isSubmitting}
+              required
+            />
+          </div>
+        )}
 
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
@@ -186,7 +213,7 @@ export default function SignUpPage() {
         </Button>
 
         {errorMessage && (
-          <div className="rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive">
+          <div role="alert" className="rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive">
             {errorMessage}
           </div>
         )}
