@@ -48,7 +48,7 @@ Success: a manager and employees can run the full cycle (invite, assign, work, s
 | --- | --- |
 | Who uses it | Managers and employees (not managers only) |
 | How managers get accounts | Self sign-up (existing kit flow); signing up creates their workspace |
-| How employees get accounts | Manager invites by email; employee sets their own password through an expiring link |
+| How employees get accounts | *(Updated 2026-12-10, see 6.6.)* Sign-up asks leader or employee. Employees join by an email invite (instant) or by the workspace's join code (leader approves) |
 | Workspaces | One manager per workspace; each employee belongs to one workspace |
 | Boards | Several boards per workspace; each task belongs to one board; columns are fixed |
 | Build order | Feature by feature (section 7) |
@@ -71,12 +71,22 @@ Every task/board/member query is scoped by the signed-in user's `workspaceId` on
 ### 6.2 Data model (new or changed)
 
 - **User** (existing model, extended): add `role: 'manager' | 'employee'`, `workspaceId`, `status: 'active' | 'deactivated'`. The JWT stays as the kit issues it; a `loadMember` middleware reads `role`, `workspaceId` and `status` from the database on each request, so deactivation and role changes apply immediately.
-- **Workspace**: `name`, `ownerId` (manager), timestamps. Created at manager sign-up (sign-up form adds "Workspace name").
+- **Workspace**: `name`, `ownerId` (manager), `joinCode` (unique, resettable), timestamps. Created at manager sign-up (sign-up form adds "Workspace name").
+- **User.joinRequest** *(added 2026-12-10)*: `{workspaceId, requestedAt, declinedAt?}` — an employee's single pending (or declined) join request; cleared on approval.
 - **Invite**: `workspaceId`, `email`, `firstName`, `lastName`, `tokenHash`, `expiresAt` (7 days), `acceptedAt`, `revokedAt`. Store only a hash of the token.
 - **Board**: `workspaceId`, `name`, `description?`, `archivedAt?`.
 - **Task**: `workspaceId`, `boardId`, `title`, `description`, `assigneeId`, `createdBy`, `dueDate`, `priority: 'low' | 'medium' | 'high'`, `status: 'not_started' | 'in_progress' | 'blocked' | 'submitted' | 'verified'`, `checklist: [{text, done}]`, `attachmentRequired: boolean`, `blockedReason?`, `lastActivityAt`, `submittedAt?`, `verifiedAt?`, `verifiedBy?`.
 - **Submission**: `taskId`, `employeeId`, `summary` (required), `attachments: [{url, publicId, name, size, mimeType}]`, `createdAt`, `review: {decision: 'verified' | 'sent_back', note?, reviewedBy, reviewedAt}?`. A task can have several submissions (after send-back); the latest one is the open one.
 - **ActivityEvent**: `workspaceId`, `taskId`, `actorId`, `type` (created, status_changed, checklist_updated, submitted, verified, sent_back, reassigned), `at`, `meta`. Feeds "last activity" and the task history the employee and manager both see.
+
+### 6.6 Joining a workspace *(added 2026-12-10, decided with the user)*
+
+- **Sign-up** asks "I'm a leader / I'm an employee". Leaders give a workspace name and become its manager, as before. Employees give no workspace name and, after verifying their email, land on **Join a workspace** (code box) until they belong to one.
+- **Join code**: each workspace has one join code (6 characters from an unambiguous alphabet, shown as `XXX-XXX`) that the leader shares with the team. The leader sees it on the Team page and can **Reset code**; the old code stops working at once, requests already sent stay.
+- **Join requests**: entering a valid code sends a request; the employee sees "Waiting for your leader to approve" and can cancel. One request at a time (a new code replaces the old request). The leader sees **Join requests** on the Team page with Approve / Decline. Approve makes them a member immediately; Decline shows them "Your request was declined" and lets them try a code again.
+- **Email invites** join instantly (the leader chose the person). The invite email's button leads to the accept page: a person with no account creates one there (as before) and lands in the workspace; a person with an account signs in and then joins.
+- **One workspace per employee** still holds. An employee already in a workspace, or any leader, cannot accept an invite or send a join request: they see "Leave your current workspace first". Employees get **Leave workspace**; their open tasks stay with the leader (shown as needing reassignment once step 6 adds that flag).
+- No emails to the leader about new requests (notifications stay a non-goal).
 
 ### 6.3 Status and flags
 
@@ -116,6 +126,7 @@ Every task/board/member query is scoped by the signed-in user's `workspaceId` on
 1. **Roles and workspace**: `role`/`workspaceId` on users, Workspace model, sign-up creates workspace, role-based redirects (manager → Overview, employee → My tasks), invite create/list/revoke, accept-invite page that sets password.
 2. **Boards and tasks**: board CRUD, Assign task form (title, description, assignee, due date, priority, checklist, attachment required), edit / reassign / archive task (manager only), kanban per board with owner/priority filters, task detail.
 3. **Employee side**: My tasks with next steps, "Add task for myself", status updates, checklist ticks, Submit work (summary + files), activity history.
+3b. **Joining** *(added 2026-12-10)*: leader/employee choice at sign-up, join code with reset, join requests with approve/decline, invites for existing accounts, leave workspace (section 6.6).
 4. **Review**: Ready-to-review list, Review submission page, verify or send back with a note, Overdue/Stalled flags everywhere.
 5. **Overview**: the four counters, Needs your attention, Ready to review, Team pulse.
 6. **Team**: member table (current task, progress, status, last task activity), search and status filter, invite and deactivate members.
