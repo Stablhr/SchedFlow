@@ -127,9 +127,9 @@ function AcceptInvite() {
   if (lookup.data.hasAccount) {
     if (me.isLoading) return <p className="text-muted-foreground">Loading...</p>;
     const myEmail = me.data?.user.type === 'user' ? me.data.user.email : null;
-    const signedIn = myEmail !== null;
+    const signedIn = me.data !== undefined;
     const sameAccount =
-      signedIn && myEmail.toLowerCase() === lookup.data.email.toLowerCase();
+      myEmail !== null && myEmail.toLowerCase() === lookup.data.email.toLowerCase();
     const next = encodeURIComponent(
       `/accept-invite?token=${encodeURIComponent(token)}`
     );

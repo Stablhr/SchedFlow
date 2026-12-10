@@ -45,12 +45,12 @@ export default function JoinPage() {
     else if (hasWorkspace) router.replace('/my-tasks');
   }, [me.isError, me.error, status.isError, status.error, user, isEmployee, hasWorkspace, router]);
 
-  // Each poll (or an approved status) re-checks `me` so approval flips us to /my-tasks.
+  // An approved status re-checks `me` (not every poll: /me is rate limited) so approval flips us to /my-tasks.
   useEffect(() => {
-    if (pending || status.data?.inWorkspace) {
+    if (status.data?.inWorkspace) {
       queryClient.invalidateQueries({queryKey: meQueryKey});
     }
-  }, [pending, status.data?.inWorkspace, status.dataUpdatedAt, queryClient]);
+  }, [status.data?.inWorkspace, status.dataUpdatedAt, queryClient]);
 
   const cancel = useMutation({
     mutationFn: joinApi.cancel,
@@ -65,16 +65,19 @@ export default function JoinPage() {
       return queryClient.invalidateQueries({queryKey: ['join']});
     }
   });
-  if (status.isError && !isAuthError(status.error)) {
+  const meFailed = me.isError && !isAuthError(me.error);
+  if (meFailed || (status.isError && !isAuthError(status.error))) {
     return (
       <div className="space-y-4">
         <p role="alert" className="text-sm text-destructive">
           {getFriendlyErrorMessage(
-            status.error,
+            meFailed ? me.error : status.error,
             "We couldn't load your join status. Please try again."
           )}
         </p>
-        <Button onClick={() => status.refetch()}>Try again</Button>
+        <Button onClick={() => (meFailed ? me.refetch() : status.refetch())}>
+          Try again
+        </Button>
         <div>
           <button
             type="button"

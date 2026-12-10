@@ -16,6 +16,7 @@ export const userRepository = {
     UserModel.find({
       role: 'employee',
       workspaceId: null,
+      status: 'active',
       'joinRequest.workspaceId': workspaceId,
       'joinRequest.declinedAt': null
     })
