@@ -12,7 +12,8 @@ export function safeNextPath(
   next: string | null,
   origin: string = window.location.origin
 ): string | null {
-  if (!next || !next.startsWith('/')) return null;
+  // Encoded tab/newline/backslash are never legitimate here; some clients decode them into "//host".
+  if (!next || !next.startsWith('/') || /%(0[9ad]|5c)/i.test(next)) return null;
   try {
     const url = new URL(next, origin);
     if (url.origin !== origin) return null;
