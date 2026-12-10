@@ -7,59 +7,14 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {Button} from '@/components/ui/button';
 import {TaskForm, fieldClass} from '@/components/tasks/TaskForm';
 import {formatDue} from '@/components/boards/TaskCard';
+import {
+  STATUS_LABEL,
+  TaskHistory,
+  formatAt
+} from '@/components/tasks/TaskHistory';
 import {memberApi} from '@/lib/api/memberApi';
-import {taskApi, type HistoryItem} from '@/lib/api/taskApi';
+import {taskApi} from '@/lib/api/taskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
-
-const STATUS: Record<string, string> = {
-  not_started: 'Not started',
-  in_progress: 'In progress',
-  blocked: 'Blocked',
-  submitted: 'Awaiting review',
-  verified: 'Done'
-};
-
-const FIELD_WORDS: Record<string, string> = {
-  title: 'title',
-  description: 'description',
-  dueDate: 'due date',
-  priority: 'priority',
-  checklist: 'checklist',
-  attachmentRequired: 'attachment requirement'
-};
-
-function describe(h: HistoryItem) {
-  const who = h.actor.name;
-  const meta = h.meta ?? {};
-  switch (h.type) {
-    case 'created':
-      return `${who} created this task`;
-    case 'reassigned':
-      return `${who} reassigned this from ${meta.fromName} to ${meta.toName}`;
-    case 'edited': {
-      const words = ((meta.fields as string[] | undefined) ?? []).map(
-        f => `the ${FIELD_WORDS[f] ?? f}`
-      );
-      const list =
-        words.length > 1
-          ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
-          : words[0];
-      return list ? `${who} edited ${list}` : `${who} updated this task`;
-    }
-    case 'archived':
-      return `${who} archived this task`;
-    default:
-      return `${who} updated this task`;
-  }
-}
-
-const formatAt = (iso: string) =>
-  new Date(iso).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit'
-  });
 
 export default function TaskDetailPage() {
   const id = useParams<{id: string}>().id;
@@ -139,7 +94,7 @@ export default function TaskDetailPage() {
 
   const archived = !!task.archivedAt;
   const due = formatDue(task.dueDate);
-  const history = detail.data.history; // API returns newest first
+  const {history, submissions} = detail.data;
   // The current assignee may be missing from the active list (deactivated): fall back to the placeholder.
   const listed = members.data?.some(m => m.id === task.assignee.id);
   const selected = assigneeId ?? (listed ? task.assignee.id : '');
@@ -219,7 +174,7 @@ export default function TaskDetailPage() {
         <dt className="text-muted-foreground">Priority</dt>
         <dd className="capitalize">{task.priority}</dd>
         <dt className="text-muted-foreground">Status</dt>
-        <dd>{STATUS[task.status] ?? task.status}</dd>
+        <dd>{STATUS_LABEL[task.status] ?? task.status}</dd>
       </dl>
 
       {task.description && (
@@ -312,19 +267,25 @@ export default function TaskDetailPage() {
         </div>
       )}
 
-      <section className="space-y-2">
-        <h2 className="font-semibold">History</h2>
-        <ul className="space-y-1 text-sm">
-          {history.map(h => (
-            <li key={h.id}>
-              {describe(h)}{' '}
-              <span className="text-muted-foreground">
-                · {formatAt(h.at)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {submissions.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="font-semibold">Submissions</h2>
+          <ul className="space-y-2 text-sm">
+            {submissions.map(s => (
+              <li key={s.id} className="rounded-2xl border border-border bg-card p-3">
+                <p className="whitespace-pre-wrap">{s.summary}</p>
+                <p className="text-muted-foreground">
+                  {formatAt(s.createdAt)}
+                  {s.attachments.length > 0 &&
+                    ` · ${s.attachments.map(a => a.name).join(', ')}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <TaskHistory history={history} />
     </div>
   );
 }
