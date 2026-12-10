@@ -2,11 +2,12 @@
 
 import {useState} from 'react';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
-import {UserPlus} from 'lucide-react';
+import {Copy, UserPlus} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {inviteApi} from '@/lib/api/inviteApi';
+import {workspaceApi} from '@/lib/api/workspaceApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 
 export default function TeamPage() {
@@ -23,6 +24,62 @@ export default function TeamPage() {
     queryFn: inviteApi.listPending,
     refetchOnWindowFocus: false
   });
+
+  const [copied, setCopied] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
+
+  const joinCode = useQuery({
+    queryKey: ['join-code'],
+    queryFn: workspaceApi.getJoinCode,
+    refetchOnWindowFocus: false
+  });
+  const requests = useQuery({
+    queryKey: ['join-requests'],
+    queryFn: workspaceApi.listJoinRequests,
+    refetchInterval: 30_000
+  });
+
+  const reset = useMutation({
+    mutationFn: workspaceApi.resetJoinCode,
+    onSuccess: code => {
+      queryClient.setQueryData(['join-code'], code);
+      setCodeError(null);
+      setConfirmReset(false);
+      setCopied(false);
+    },
+    onError: error =>
+      setCodeError(getFriendlyErrorMessage(error, 'Unable to reset the code.'))
+  });
+
+  const decide = useMutation({
+    mutationFn: ({userId, approve}: {userId: string; approve: boolean}) =>
+      approve ? workspaceApi.approve(userId) : workspaceApi.decline(userId),
+    onSuccess: () => setRequestError(null),
+    onError: error =>
+      setRequestError(
+        (error as {code?: string}).code === 'NOT_FOUND'
+          ? 'That request is no longer pending.'
+          : getFriendlyErrorMessage(error, 'Unable to update this request.')
+      ),
+    // Refetch on both outcomes so a raced (404) request disappears.
+    onSettled: () =>
+      queryClient.invalidateQueries({queryKey: ['join-requests']})
+  });
+
+  const dashed = joinCode.data
+    ? `${joinCode.data.slice(0, 3)}-${joinCode.data.slice(3)}`
+    : '';
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(dashed);
+      setCopied(true);
+    } catch {
+      setCopied(false); // the code stays visible and selectable
+    }
+  };
 
   const refresh = () =>
     queryClient.invalidateQueries({queryKey: ['invites', 'pending']});
@@ -209,6 +266,141 @@ export default function TeamPage() {
         {listError && (
           <p role="alert" className="text-sm text-destructive">
             {listError}
+          </p>
+        )}
+      </section>
+
+      <section className="surface-card space-y-4 p-6" aria-labelledby="code-h">
+        <h2 id="code-h" className="text-xl font-semibold">
+          Join code
+        </h2>
+        {joinCode.isLoading && (
+          <p className="text-sm text-muted-foreground">Loading...</p>
+        )}
+        {joinCode.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            {getFriendlyErrorMessage(joinCode.error, 'Unable to load the join code.')}
+          </p>
+        )}
+        {joinCode.data && (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="select-all font-mono text-4xl font-bold tracking-widest">
+              {dashed}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onClick={copy}
+            >
+              <Copy size={16} />
+              Copy
+            </Button>
+            <span aria-live="polite" className="text-sm text-muted-foreground">
+              {copied ? 'Copied' : ''}
+            </span>
+          </div>
+        )}
+        {confirmReset ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm">
+              Anyone with the old code can no longer use it.
+            </span>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="rounded-full"
+              disabled={reset.isPending}
+              onClick={() => reset.mutate()}
+            >
+              Confirm
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              disabled={reset.isPending}
+              onClick={() => setConfirmReset(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-full"
+            disabled={!joinCode.data}
+            onClick={() => {
+              setCodeError(null);
+              setConfirmReset(true);
+            }}
+          >
+            Reset code
+          </Button>
+        )}
+        {codeError && (
+          <p role="alert" className="text-sm text-destructive">
+            {codeError}
+          </p>
+        )}
+      </section>
+
+      <section className="surface-card space-y-4 p-6" aria-labelledby="requests-h">
+        <h2 id="requests-h" className="text-xl font-semibold">
+          Join requests
+        </h2>
+        {requests.isLoading && (
+          <p className="text-sm text-muted-foreground">Loading...</p>
+        )}
+        {requests.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            {getFriendlyErrorMessage(requests.error, 'Unable to load join requests.')}
+          </p>
+        )}
+        {requests.data?.length === 0 && (
+          <p className="text-sm text-muted-foreground">No requests right now.</p>
+        )}
+        <ul className="divide-y">
+          {requests.data?.map(r => (
+            <li
+              key={r.userId}
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
+              <div>
+                <p className="font-medium">
+                  {r.firstName} {r.lastName}
+                </p>
+                <p className="text-sm text-muted-foreground">{r.email}</p>
+                <p className="text-xs text-muted-foreground">
+                  Requested {new Date(r.requestedAt).toLocaleString()}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  className="rounded-full"
+                  disabled={decide.isPending}
+                  onClick={() => decide.mutate({userId: r.userId, approve: true})}
+                >
+                  Approve
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  disabled={decide.isPending}
+                  onClick={() => decide.mutate({userId: r.userId, approve: false})}
+                >
+                  Decline
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {requestError && (
+          <p role="alert" className="text-sm text-destructive">
+            {requestError}
           </p>
         )}
       </section>

@@ -1,13 +1,15 @@
 'use client';
 
 import {Suspense, useState} from 'react';
-import {useMutation, useQuery} from '@tanstack/react-query';
+import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {inviteApi} from '@/lib/api/inviteApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import {meQueryKey, useMeQuery} from '@/lib/hooks/auth/useMeQuery';
+import {useLogout} from '@/lib/hooks/auth/useLogout';
 
 // Mirrors the backend password rules and the kit's friendly messages.
 function getPasswordRuleError(p: string) {
@@ -21,6 +23,9 @@ function getPasswordRuleError(p: string) {
 
 function AcceptInvite() {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const me = useMeQuery();
+  const logout = useLogout();
   const token = (useSearchParams().get('token') ?? '').trim();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -42,6 +47,21 @@ function AcceptInvite() {
     onError: error =>
       setErrorMessage(
         getFriendlyErrorMessage(error, 'Unable to accept invite. Please try again.')
+      )
+  });
+
+  const join = useMutation({
+    mutationFn: inviteApi.join,
+    onSuccess: async () => {
+      queryClient.removeQueries({
+        predicate: q => q.queryKey[0] !== meQueryKey[0]
+      });
+      await queryClient.refetchQueries({queryKey: meQueryKey});
+      router.replace('/my-tasks');
+    },
+    onError: error =>
+      setErrorMessage(
+        getFriendlyErrorMessage(error, 'Unable to join. Please try again.')
       )
   });
 
@@ -101,6 +121,77 @@ function AcceptInvite() {
   }
 
   if (!lookup.data) return <p className="text-muted-foreground">Loading...</p>;
+
+  if (lookup.data.hasAccount) {
+    if (me.isLoading) return <p className="text-muted-foreground">Loading...</p>;
+    const myEmail = me.data?.user.type === 'user' ? me.data.user.email : null;
+    const signedIn = myEmail !== null;
+    const sameAccount =
+      signedIn && myEmail.toLowerCase() === lookup.data.email.toLowerCase();
+    const next = encodeURIComponent(`/accept-invite?token=${token}`);
+    const signInHref = `/sign-in?email=${encodeURIComponent(lookup.data.email)}&next=${next}`;
+    return (
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <h2 className="text-3xl font-bold tracking-tight">
+            Join {lookup.data.workspaceName} on SchedFlow
+          </h2>
+          <p className="text-muted-foreground">
+            {sameAccount
+              ? `You're signed in as ${lookup.data.email}.`
+              : `This invite is for ${lookup.data.email}, which already has an account.`}
+          </p>
+        </div>
+        {sameAccount ? (
+          <Button
+            size="lg"
+            className="w-full rounded-full"
+            disabled={join.isPending}
+            onClick={() => {
+              setErrorMessage(null);
+              join.mutate(token);
+            }}
+          >
+            {join.isPending ? 'Joining...' : `Join ${lookup.data.workspaceName}`}
+          </Button>
+        ) : signedIn ? (
+          <div className="space-y-3">
+            <p role="alert" className="text-sm text-destructive">
+              {getFriendlyErrorMessage(
+                {code: 'INVITE_WRONG_ACCOUNT', message: ''},
+                'This invite is for a different account.'
+              )}
+            </p>
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full rounded-full"
+              disabled={logout.isPending}
+              onClick={() => logout.mutate()}
+            >
+              {logout.isPending ? 'Signing out...' : 'Sign out'}
+            </Button>
+          </div>
+        ) : (
+          <Button
+            size="lg"
+            className="w-full rounded-full"
+            onClick={() => router.push(signInHref)}
+          >
+            Sign in to join
+          </Button>
+        )}
+        {errorMessage && (
+          <div
+            role="alert"
+            className="rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive"
+          >
+            {errorMessage}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
