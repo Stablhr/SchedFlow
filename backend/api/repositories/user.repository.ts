@@ -47,6 +47,13 @@ export const userRepository = {
         : {$set: {'joinRequest.declinedAt': new Date()}}
     ).exec(),
 
+  // Atomic: only a workspace-less active employee can join.
+  joinViaInvite: (userId: string, workspaceId: string) =>
+    UserModel.findOneAndUpdate(
+      {_id: userId, role: 'employee', workspaceId: null, status: 'active'},
+      {$set: {workspaceId}, $unset: {joinRequest: 1}}
+    ).exec(),
+
   leaveWorkspace: (userId: string) =>
     UserModel.updateOne({_id: userId, role: 'employee'}, {$set: {workspaceId: null}}).exec(),
 

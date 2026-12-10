@@ -36,6 +36,14 @@ export const inviteController = {
     }
   },
 
+  async join(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.status(200).json(await inviteService.join(req.auth!.userId, req.body.token));
+    } catch (error) {
+      next(error);
+    }
+  },
+
   async accept(req: Request, res: Response, next: NextFunction) {
     try {
       res.status(201).json(await inviteService.accept(req.body.token, req.body.password));
