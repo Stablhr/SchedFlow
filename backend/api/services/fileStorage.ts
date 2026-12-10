@@ -36,7 +36,7 @@ export const fileStorage = {
     }
     const slash = publicId.lastIndexOf('/');
     const dot = publicId.lastIndexOf('.');
-    // Raw files have no format field; their public_id keeps the extension.
+    // Raw files have no format field; their public_id keeps the extension. A renamed raw file passes by extension: Cloudinary does not inspect raw content.
     const format = resourceType === 'raw' ? (dot > slash ? publicId.slice(dot + 1).toLowerCase() : '') : String(res.format ?? '').toLowerCase();
     return {bytes: Number(res.bytes), format, folder: res.asset_folder ?? publicId.slice(0, Math.max(slash, 0))};
   },

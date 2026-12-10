@@ -1,3 +1,4 @@
+import {TaskModel} from '../api/models/Task.model';
 import {taskService} from '../api/services/task.service';
 import {boardRepository} from '../api/repositories/board.repository';
 import {taskRepository} from '../api/repositories/task.repository';
@@ -247,5 +248,29 @@ describe('manager checklist merge', () => {
     tasks.findInWorkspace.mockResolvedValue(t);
     await taskService.update(member, ID, {checklist: [{text: 'a'}]});
     expect(tasks.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('manager checklist merge on a real document', () => {
+  it('merges done by text from mongoose subdocuments and lists checklist as edited', async () => {
+    const doc = new TaskModel({
+      workspaceId: '507f1f77bcf86cd799439014',
+      boardId: BOARD,
+      title: 't',
+      assigneeId: ASSIGNEE,
+      createdBy: ASSIGNEE,
+      checklist: [{text: 'a', done: true}, {text: 'b', done: false}]
+    });
+    tasks.findInWorkspace.mockResolvedValue(doc);
+    tasks.save.mockResolvedValue(doc);
+    boards.findInWorkspace.mockResolvedValue({name: 'Web'} as any);
+    users.findById.mockResolvedValue(null as any);
+    activity.listByTask.mockResolvedValue([]);
+    await taskService.update(member, doc.id, {checklist: [{text: 'a'}, {text: 'c'}]});
+    expect(doc.checklist.map((c) => ({text: c.text, done: c.done}))).toEqual([
+      {text: 'a', done: true},
+      {text: 'c', done: false}
+    ]);
+    expect(activity.create).toHaveBeenCalledWith(expect.objectContaining({type: 'edited', meta: {fields: ['checklist']}}));
   });
 });

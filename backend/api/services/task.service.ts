@@ -158,9 +158,10 @@ export const taskService = {
   async update(member: Member, id: string, dto: UpdateTaskInput) {
     const task = await findOpen(member, id);
     // done is server-owned: carry it over from the existing item with the same text (each used once, in order).
+    let checklist: {text: string; done: boolean}[] | undefined;
     if (dto.checklist) {
-      const pool = task.checklist.map((c) => ({...c}));
-      (dto as Record<string, unknown>).checklist = dto.checklist.map(({text}) => {
+      const pool = task.checklist.map((c) => ({text: c.text, done: c.done}));
+      checklist = dto.checklist.map(({text}) => {
         const hit = pool.findIndex((c) => c.text.trim() === text);
         return {text, done: hit >= 0 ? pool.splice(hit, 1)[0].done : false};
       });
@@ -173,13 +174,14 @@ export const taskService = {
       checklist: task.checklist.map((c) => ({text: c.text, done: c.done})),
       attachmentRequired: task.attachmentRequired
     };
+    const next: Record<string, unknown> = {...dto, ...(checklist && {checklist})};
     const fields = (Object.keys(dto) as (keyof UpdateTaskInput)[]).filter(
-      (k) => JSON.stringify(k === 'checklist' ? dto[k]!.map((c) => c.text) : dto[k]) !== JSON.stringify(k === 'checklist' ? (current[k] as {text: string}[]).map((c) => c.text) : current[k])
+      (k) => JSON.stringify(k === 'checklist' ? checklist!.map((c) => c.text) : dto[k]) !== JSON.stringify(k === 'checklist' ? (current[k] as {text: string}[]).map((c) => c.text) : current[k])
     );
     if (fields.length) {
       for (const k of fields) {
         if (k === 'dueDate') task.dueDate = fromDateOnly(dto.dueDate!);
-        else (task as unknown as Record<string, unknown>)[k] = dto[k];
+        else (task as unknown as Record<string, unknown>)[k] = next[k];
       }
       task.lastActivityAt = new Date();
       await taskRepository.save(task);
