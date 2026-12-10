@@ -54,7 +54,9 @@ function AcceptInvite() {
     mutationFn: inviteApi.join,
     onSuccess: async () => {
       queryClient.removeQueries({
-        predicate: q => q.queryKey[0] !== meQueryKey[0]
+        // keep ['invites', ...] so the active lookup doesn't flash INVITE_INVALID
+        predicate: q =>
+          q.queryKey[0] !== meQueryKey[0] && q.queryKey[0] !== 'invites'
       });
       await queryClient.refetchQueries({queryKey: meQueryKey});
       router.replace('/my-tasks');
@@ -128,7 +130,9 @@ function AcceptInvite() {
     const signedIn = myEmail !== null;
     const sameAccount =
       signedIn && myEmail.toLowerCase() === lookup.data.email.toLowerCase();
-    const next = encodeURIComponent(`/accept-invite?token=${token}`);
+    const next = encodeURIComponent(
+      `/accept-invite?token=${encodeURIComponent(token)}`
+    );
     const signInHref = `/sign-in?email=${encodeURIComponent(lookup.data.email)}&next=${next}`;
     return (
       <div className="space-y-6">

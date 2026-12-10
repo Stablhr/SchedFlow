@@ -380,7 +380,7 @@ export default function TeamPage() {
                 <Button
                   size="sm"
                   className="rounded-full"
-                  disabled={decide.isPending}
+                  disabled={decide.isPending && decide.variables?.userId === r.userId}
                   onClick={() => decide.mutate({userId: r.userId, approve: true})}
                 >
                   Approve
@@ -389,7 +389,7 @@ export default function TeamPage() {
                   variant="outline"
                   size="sm"
                   className="rounded-full"
-                  disabled={decide.isPending}
+                  disabled={decide.isPending && decide.variables?.userId === r.userId}
                   onClick={() => decide.mutate({userId: r.userId, approve: false})}
                 >
                   Decline

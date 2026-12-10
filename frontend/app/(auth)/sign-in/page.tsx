@@ -8,7 +8,7 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {login} from '@/lib/api/authApi';
-import {getHomePath} from '@/lib/auth/redirects';
+import {getHomePath, safeNextPath} from '@/lib/auth/redirects';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 
 function SignIn() {
@@ -33,15 +33,7 @@ function SignIn() {
     setErrorMessage(null);
     try {
       const users = await login({email, password});
-      const next = searchParams.get('next');
-      // Same-site paths only: block protocol-relative and backslash open redirects.
-      const safeNext =
-        next &&
-        next.startsWith('/') &&
-        !next.startsWith('//') &&
-        !next.startsWith('/\\')
-          ? next
-          : null;
+      const safeNext = safeNextPath(searchParams.get('next'));
       router.push(safeNext ?? getHomePath(users.user));
     } catch (error) {
       setErrorMessage(getFriendlyErrorMessage(error, 'Failed to sign in'));
