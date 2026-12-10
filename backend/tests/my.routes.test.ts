@@ -144,3 +144,90 @@ describe('GET /api/my/boards', () => {
     expect(boards.listActive).toHaveBeenCalledWith('w1');
   });
 });
+
+describe('POST /api/my/tasks/:id/status', () => {
+  const post = (id: string, body: object) => call('post', `/api/my/tasks/${id}/status`).send(body);
+  const events = () => activity.create.mock.calls.map((c) => c[0]);
+
+  it('not_started -> in_progress writes status_changed and bumps lastActivityAt', async () => {
+    const t = taskDoc({lastActivityAt: new Date(0)});
+    tasks.findInWorkspace.mockResolvedValue(t);
+    boards.findInWorkspace.mockResolvedValue({id: ID, name: 'Web'} as any);
+    const res = await post(ID, {status: 'in_progress'});
+    expect(res.status).toBe(200);
+    expect(res.body.task.status).toBe('in_progress');
+    expect(t.lastActivityAt.getTime()).toBeGreaterThan(0);
+    expect(events()).toEqual([expect.objectContaining({type: 'status_changed', actorId: ME, meta: {from: 'not_started', to: 'in_progress'}})]);
+  });
+  it('blocked without reason -> 400', async () => {
+    expect((await post(ID, {status: 'blocked'})).status).toBe(400);
+    expect((await post(ID, {status: 'blocked', blockedReason: '   '})).status).toBe(400);
+  });
+  it('blocked stores the reason; leaving blocked clears it', async () => {
+    const t = taskDoc();
+    tasks.findInWorkspace.mockResolvedValue(t);
+    await post(ID, {status: 'blocked', blockedReason: ' waiting on API '});
+    expect(t.blockedReason).toBe('waiting on API');
+    expect(events()[0].meta).toEqual({from: 'not_started', to: 'blocked', reason: 'waiting on API'});
+    await post(ID, {status: 'in_progress'});
+    expect(t.blockedReason).toBeUndefined();
+  });
+  it('same status -> 200, no event; same blocked with new reason is a change', async () => {
+    const t = taskDoc({status: 'blocked', blockedReason: 'a'});
+    tasks.findInWorkspace.mockResolvedValue(t);
+    expect((await post(ID, {status: 'blocked', blockedReason: 'a'})).status).toBe(200);
+    expect(activity.create).not.toHaveBeenCalled();
+    await post(ID, {status: 'blocked', blockedReason: 'b'});
+    expect(t.blockedReason).toBe('b');
+    expect(activity.create).toHaveBeenCalledTimes(1);
+  });
+  it.each(['submitted', 'verified'])('task already %s -> 409 INVALID_TRANSITION', async (status) => {
+    tasks.findInWorkspace.mockResolvedValue(taskDoc({status}));
+    const res = await post(ID, {status: 'in_progress'});
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('INVALID_TRANSITION');
+  });
+  it.each(['submitted', 'verified'])('body status %s -> 400', async (status) => {
+    expect((await post(ID, {status})).status).toBe(400);
+  });
+  it("another employee's or archived task -> 404", async () => {
+    tasks.findInWorkspace.mockResolvedValue(taskDoc({assigneeId: OTHER}));
+    expect((await post(ID, {status: 'in_progress'})).status).toBe(404);
+    tasks.findInWorkspace.mockResolvedValue(taskDoc({archivedAt: new Date()}));
+    expect((await post(ID, {status: 'in_progress'})).status).toBe(404);
+  });
+});
+
+describe('POST /api/my/tasks/:id/checklist/:index', () => {
+  const post = (index: string | number, body: object = {done: true}) => call('post', `/api/my/tasks/${ID}/checklist/${index}`).send(body);
+  const list = () => [{text: 'a', done: false}, {text: 'b', done: false}];
+
+  it('tick item 1 -> done true and checklist_updated', async () => {
+    const t = taskDoc({checklist: list()});
+    tasks.findInWorkspace.mockResolvedValue(t);
+    const res = await post(1);
+    expect(res.status).toBe(200);
+    expect(res.body.task.checklist).toEqual([{text: 'a', done: false}, {text: 'b', done: true}]);
+    expect(activity.create).toHaveBeenCalledWith(expect.objectContaining({type: 'checklist_updated', meta: {text: 'b', done: true}}));
+  });
+  it('same done value -> 200, no event', async () => {
+    tasks.findInWorkspace.mockResolvedValue(taskDoc({checklist: list()}));
+    expect((await post(0, {done: false})).status).toBe(200);
+    expect(activity.create).not.toHaveBeenCalled();
+  });
+  it.each(['5', '-1', 'x', '1.5'])('index %s -> 404', async (i) => {
+    tasks.findInWorkspace.mockResolvedValue(taskDoc({checklist: list()}));
+    expect((await post(i)).status).toBe(404);
+  });
+  it('non-boolean done -> 400', async () => {
+    expect((await post(0, {done: 'yes'})).status).toBe(400);
+  });
+  it.each(['submitted', 'verified'])('tick on %s task -> 409', async (status) => {
+    tasks.findInWorkspace.mockResolvedValue(taskDoc({status, checklist: list()}));
+    expect((await post(0)).status).toBe(409);
+  });
+  it("another employee's task -> 404", async () => {
+    tasks.findInWorkspace.mockResolvedValue(taskDoc({assigneeId: OTHER, checklist: list()}));
+    expect((await post(0)).status).toBe(404);
+  });
+});

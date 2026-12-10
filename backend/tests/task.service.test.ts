@@ -227,3 +227,24 @@ describe('update / reassign / archive', () => {
     expect(activity.create).toHaveBeenCalledWith(expect.objectContaining({type: 'archived'}));
   });
 });
+
+describe('manager checklist merge', () => {
+  it('keeps done for unchanged texts, false for new, and server ignores client done', async () => {
+    const t: any = {id: ID, boardId: BOARD, assigneeId: ASSIGNEE, status: 'not_started', archivedAt: null, checklist: [{text: 'a', done: true}, {text: 'b', done: false}], description: ''};
+    tasks.findInWorkspace.mockResolvedValue(t);
+    await taskService.update(member, ID, {checklist: [{text: 'a', done: false}, {text: 'c'}]});
+    expect(t.checklist).toEqual([{text: 'a', done: true}, {text: 'c', done: false}]);
+  });
+  it('duplicate texts consume existing done flags once, in order', async () => {
+    const t: any = {id: ID, boardId: BOARD, assigneeId: ASSIGNEE, status: 'not_started', archivedAt: null, checklist: [{text: 'a', done: true}], description: ''};
+    tasks.findInWorkspace.mockResolvedValue(t);
+    await taskService.update(member, ID, {checklist: [{text: 'a'}, {text: 'a'}]});
+    expect(t.checklist).toEqual([{text: 'a', done: true}, {text: 'a', done: false}]);
+  });
+  it('a done-only difference is not an edit', async () => {
+    const t: any = {id: ID, boardId: BOARD, assigneeId: ASSIGNEE, status: 'not_started', archivedAt: null, checklist: [{text: 'a', done: true}], description: ''};
+    tasks.findInWorkspace.mockResolvedValue(t);
+    await taskService.update(member, ID, {checklist: [{text: 'a'}]});
+    expect(tasks.save).not.toHaveBeenCalled();
+  });
+});

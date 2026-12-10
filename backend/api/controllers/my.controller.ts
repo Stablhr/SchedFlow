@@ -37,5 +37,23 @@ export const myController = {
     } catch (error) {
       next(error);
     }
+  },
+
+  async setStatus(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.status(200).json(await taskService.setStatus(req.member!, req.params.id, req.body));
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async tick(req: Request, res: Response, next: NextFunction) {
+    try {
+      // Number('') / Number('x') are 0 / NaN: only plain digit strings count as an index.
+      const index = /^\d+$/.test(req.params.index) ? Number(req.params.index) : -1;
+      res.status(200).json(await taskService.tickChecklist(req.member!, req.params.id, index, req.body.done));
+    } catch (error) {
+      next(error);
+    }
   }
 };
