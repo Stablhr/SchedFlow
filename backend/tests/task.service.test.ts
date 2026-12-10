@@ -11,6 +11,7 @@ jest.mock('../api/repositories/task.repository', () => ({
 jest.mock('../api/repositories/user.repository', () => ({
   userRepository: {findActiveEmployee: jest.fn(), findById: jest.fn()}
 }));
+jest.mock('../api/repositories/submission.repository', () => ({submissionRepository: {listByTask: async () => []}}));
 jest.mock('../api/repositories/activity.repository', () => ({
   activityRepository: {create: jest.fn(), listByTask: jest.fn()}
 }));

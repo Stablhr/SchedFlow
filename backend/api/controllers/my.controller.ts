@@ -32,8 +32,7 @@ export const myController = {
   async get(req: Request, res: Response, next: NextFunction) {
     try {
       const member = req.member!;
-      // submissions are added in a later task.
-      res.status(200).json({...(await taskService.get(member.workspaceId, req.params.id, member.userId)), submissions: []});
+      res.status(200).json(await taskService.get(member.workspaceId, req.params.id, member.userId));
     } catch (error) {
       next(error);
     }

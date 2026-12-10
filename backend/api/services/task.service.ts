@@ -3,10 +3,13 @@ import {boardRepository} from '../repositories/board.repository';
 import {taskRepository} from '../repositories/task.repository';
 import {userRepository} from '../repositories/user.repository';
 import {activityRepository} from '../repositories/activity.repository';
+import {submissionRepository} from '../repositories/submission.repository';
 import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
 import {fromDateOnly, toDateOnly} from '../utils/dateOnly';
 import type {TaskDocument} from '../models/Task.model';
+import type {ActivityType} from '../models/ActivityEvent.model';
+import type {SubmissionDocument} from '../models/Submission.model';
 import type {CreateTaskInput, SetStatusInput, UpdateTaskInput} from '../dtos/task.dto';
 
 type Names = Map<string, string>;
@@ -41,7 +44,15 @@ const toDetail = (t: TaskDocument, names: Names, board: {id: string; name: strin
   archivedAt: t.archivedAt
 });
 
-type Member = {userId: string; workspaceId: string};
+// publicId stays server-side; files are fetched by index through a signed link.
+const toSubmission = (s: SubmissionDocument) => ({
+  id: String(s.id),
+  summary: s.summary,
+  createdAt: s.createdAt,
+  attachments: s.attachments.map((a) => ({name: a.name, size: a.size, format: a.format}))
+});
+
+export type Member = {userId: string; workspaceId: string};
 
 // Loads a task in the member's workspace that is still editable.
 async function findOpen(member: Member, id: string) {
@@ -52,20 +63,20 @@ async function findOpen(member: Member, id: string) {
 }
 
 // Employee mutations: my own unarchived task (else 404), still open for work (else 409).
-async function findMineOpen(member: Member, id: string) {
+export async function findMineOpen(member: Member, id: string) {
   const task = isValidObjectId(id) ? await taskRepository.findInWorkspace(id, member.workspaceId) : null;
   if (!task || String(task.assigneeId) !== member.userId || task.archivedAt) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Task not found');
   if (task.status === 'submitted' || task.status === 'verified') throw new ApiError(409, ErrorCodes.INVALID_TRANSITION, `Task is already ${task.status}`);
   return task;
 }
 
-async function detailOf(task: TaskDocument, workspaceId: string) {
+export async function detailOf(task: TaskDocument, workspaceId: string) {
   const board = await boardRepository.findInWorkspace(String(task.boardId), workspaceId);
   const names = await namesFor([String(task.assigneeId)]);
   return toDetail(task, names, {id: String(task.boardId), name: board?.name ?? ''});
 }
 
-const record = (member: Member, task: TaskDocument, type: 'edited' | 'reassigned' | 'archived' | 'status_changed' | 'checklist_updated', meta?: Record<string, unknown>) =>
+export const record = (member: Member, task: TaskDocument, type: ActivityType, meta?: Record<string, unknown>) =>
   activityRepository.create({
     workspaceId: member.workspaceId as unknown as Types.ObjectId,
     taskId: task.id as Types.ObjectId,
@@ -125,9 +136,10 @@ export const taskService = {
     const task = isValidObjectId(id) ? await taskRepository.findInWorkspace(id, workspaceId) : null;
     if (!task || (assigneeId && (String(task.assigneeId) !== assigneeId || task.archivedAt))) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Task not found');
 
-    const [board, events] = await Promise.all([
+    const [board, events, submissions] = await Promise.all([
       boardRepository.findInWorkspace(String(task.boardId), workspaceId),
-      activityRepository.listByTask(workspaceId, String(task.id))
+      activityRepository.listByTask(workspaceId, String(task.id)),
+      submissionRepository.listByTask(workspaceId, String(task.id))
     ]);
     const names = await namesFor([String(task.assigneeId), ...events.map((e) => String(e.actorId))]);
     return {
@@ -138,7 +150,8 @@ export const taskService = {
         at: e.at,
         actor: {id: String(e.actorId), name: names.get(String(e.actorId)) ?? 'Unknown'},
         meta: e.meta
-      }))
+      })),
+      submissions: submissions.map(toSubmission)
     };
   },
 
