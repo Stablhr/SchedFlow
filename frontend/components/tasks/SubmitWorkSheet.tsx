@@ -80,7 +80,9 @@ export function SubmitWorkSheet({
       className="m-0 h-full max-h-none w-full max-w-none overflow-y-auto bg-background p-5 text-foreground backdrop:bg-foreground/40 sm:m-auto sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:rounded-2xl sm:border sm:border-border"
       onClose={() => {
         // Native close (e.g. a second Esc in Chrome) must reach the parent; skip when we closed it ourselves in cleanup.
-        if (dialogRef.current?.isConnected) onClose();
+        // Also skip when reopened: StrictMode's queued close event fires after the remount's showModal().
+        const d = dialogRef.current;
+        if (d?.isConnected && !d.open) onClose();
       }}
       onCancel={e => {
         e.preventDefault();
