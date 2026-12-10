@@ -7,6 +7,9 @@ export const taskRepository = {
   listActiveByBoard: (workspaceId: string, boardId: string) =>
     TaskModel.find({workspaceId, boardId, archivedAt: null}).sort({createdAt: -1}).exec(),
 
+  listActiveByAssignee: (workspaceId: string, assigneeId: string) =>
+    TaskModel.find({workspaceId, assigneeId, archivedAt: null}).sort({createdAt: -1}).exec(),
+
   save: (task: TaskDocument) => task.save(),
 
   // Includes archived tasks.

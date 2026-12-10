@@ -23,6 +23,8 @@ export const createTaskDto = z.object({
   attachmentRequired: z.boolean().default(false)
 });
 
+export const createOwnTaskDto = createTaskDto.omit({assigneeId: true}).strict();
+
 export const updateTaskDto = z
   .object({
     title: z.string().trim().min(1).max(120),

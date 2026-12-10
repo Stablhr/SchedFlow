@@ -103,9 +103,19 @@ export const taskService = {
     return tasks.map((t) => toSummary(t, names));
   },
 
-  async get(workspaceId: string, id: string) {
+  // Newest first from the repository; a stable sort keeps that order for equal due dates.
+  async listMine(member: Member) {
+    const tasks = await taskRepository.listActiveByAssignee(member.workspaceId, member.userId);
+    const due = (t: TaskDocument) => (t.dueDate ? t.dueDate.getTime() : Infinity);
+    tasks.sort((a, b) => (due(a) === due(b) ? 0 : due(a) < due(b) ? -1 : 1));
+    const names = await namesFor([member.userId]);
+    return tasks.map((t) => toSummary(t, names));
+  },
+
+  // With assigneeId (employee scope) another person's or an archived task is a 404.
+  async get(workspaceId: string, id: string, assigneeId?: string) {
     const task = isValidObjectId(id) ? await taskRepository.findInWorkspace(id, workspaceId) : null;
-    if (!task) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Task not found');
+    if (!task || (assigneeId && (String(task.assigneeId) !== assigneeId || task.archivedAt))) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Task not found');
 
     const [board, events] = await Promise.all([
       boardRepository.findInWorkspace(String(task.boardId), workspaceId),

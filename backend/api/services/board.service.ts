@@ -24,6 +24,11 @@ export const boardService = {
     return boards.map((b) => ({...toView(b), taskCount: counts.get(String(b.id)) ?? 0}));
   },
 
+  // Employees only need names to pick a board; no description or counts.
+  async listNames(workspaceId: string) {
+    return (await boardRepository.listActive(workspaceId)).map((b) => ({id: String(b.id), name: b.name}));
+  },
+
   async create(member: {workspaceId: string}, data: {name: string; description: string}) {
     const board = await boardRepository.create({
       workspaceId: member.workspaceId as unknown as Types.ObjectId,

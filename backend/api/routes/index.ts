@@ -4,6 +4,7 @@ import inviteRoutes from './invite.routes';
 import boardRoutes from './board.routes';
 import taskRoutes from './task.routes';
 import memberRoutes from './member.routes';
+import myRoutes from './my.routes';
 
 const router = Router();
 
@@ -12,5 +13,6 @@ router.use('/invites', inviteRoutes);
 router.use('/boards', boardRoutes);
 router.use('/tasks', taskRoutes);
 router.use('/members', memberRoutes);
+router.use('/my', myRoutes);
 
 export default router;
