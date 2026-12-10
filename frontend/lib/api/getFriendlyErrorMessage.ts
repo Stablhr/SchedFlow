@@ -71,6 +71,14 @@ export function getFriendlyErrorMessage(
         return 'Your account has been deactivated. Please contact your manager.';
       case 'NO_WORKSPACE':
         return 'Your account is not part of a workspace yet. Please ask your manager for an invite.';
+      case 'JOIN_CODE_INVALID':
+        return "That code doesn't match any workspace. Check it with your leader.";
+      case 'LEAVE_WORKSPACE_FIRST':
+        return 'Leave your current workspace first.';
+      case 'ALREADY_MEMBER':
+        return 'This person is already in your workspace.';
+      case 'INVITE_WRONG_ACCOUNT':
+        return 'This invite is for a different email. Sign out and sign in with the invited email.';
       case 'ALREADY_INVITED':
         return 'This person has already been invited.';
       case 'INVITE_INVALID':

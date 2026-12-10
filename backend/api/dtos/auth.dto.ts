@@ -11,14 +11,21 @@ export const passwordSchema = z
     'Password must contain at least one special character'
   );
 
-export const registerDto = z.object({
-  firstName: z.string().min(1),
-  lastName: z.string().min(1),
-  email: z.string().email(),
-  password: passwordSchema,
-  username: z.string().min(1),
-  workspaceName: z.string().trim().min(1).max(80)
-});
+export const registerDto = z
+  .object({
+    firstName: z.string().min(1),
+    lastName: z.string().min(1),
+    email: z.string().email(),
+    password: passwordSchema,
+    username: z.string().min(1),
+    role: z.enum(['manager', 'employee']),
+    workspaceName: z.string().trim().min(1).max(80).optional()
+  })
+  .superRefine((d, ctx) => {
+    if (d.role === 'manager' && !d.workspaceName) {
+      ctx.addIssue({code: 'custom', path: ['workspaceName'], message: 'Workspace name is required'});
+    }
+  });
 
 export const verifyDto = z.object({
   email: z.string().email(),

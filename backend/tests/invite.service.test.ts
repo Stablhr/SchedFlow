@@ -19,7 +19,7 @@ jest.mock('../api/repositories/invite.repository', () => ({
   }
 }));
 jest.mock('../api/repositories/user.repository', () => ({
-  userRepository: {findByEmail: jest.fn(), create: jest.fn()}
+  userRepository: {findByEmail: jest.fn(), create: jest.fn(), findById: jest.fn(), joinViaInvite: jest.fn()}
 }));
 jest.mock('../api/repositories/workspace.repository', () => ({
   workspaceRepository: {findById: jest.fn()}
@@ -72,9 +72,15 @@ describe('create', () => {
     expect(JSON.stringify(saved)).not.toContain(raw);
   });
 
-  it('rejects an email that already has an account (409 EMAIL_EXISTS) and sends nothing', async () => {
-    users.findByEmail.mockResolvedValue({} as any);
-    await reject(inviteService.create(manager, dto), 409, 'EMAIL_EXISTS');
+  it('allows an existing account in another workspace or none, and sends the email', async () => {
+    users.findByEmail.mockResolvedValue({id: 'u9', workspaceId: 'w2'} as any);
+    await inviteService.create(manager, dto);
+    expect(mockedEmail.sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects an existing member of this workspace (409 ALREADY_MEMBER) and sends nothing', async () => {
+    users.findByEmail.mockResolvedValue({id: 'u9', workspaceId: 'w1'} as any);
+    await reject(inviteService.create(manager, dto), 409, 'ALREADY_MEMBER');
     expect(mockedEmail.sendEmail).not.toHaveBeenCalled();
     expect(invites.create).not.toHaveBeenCalled();
   });
@@ -148,9 +154,58 @@ describe('lookup', () => {
     await expect(inviteService.lookup(raw)).resolves.toEqual({
       email: 'ana@x.com',
       firstName: 'Ana',
-      workspaceName: 'Acme'
+      workspaceName: 'Acme',
+      hasAccount: false
     });
     expect(invites.findByTokenHash).toHaveBeenCalledWith(createHash('sha256').update(raw).digest('hex'));
+  });
+});
+
+describe('lookup hasAccount', () => {
+  it('is true when the email has an account', async () => {
+    invites.findByTokenHash.mockResolvedValue(dbInvite());
+    users.findByEmail.mockResolvedValue({id: 'u9'} as any);
+    await expect(inviteService.lookup('a'.repeat(64))).resolves.toMatchObject({hasAccount: true});
+  });
+});
+
+describe('join', () => {
+  const T = 'a'.repeat(64);
+  beforeEach(() => {
+    invites.findByTokenHash.mockResolvedValue(dbInvite());
+    users.findById.mockResolvedValue({id: 'u9', email: 'ana@x.com', status: 'active'} as any);
+    users.joinViaInvite.mockResolvedValue({} as any);
+  });
+
+  it('sets the workspace and marks the invite accepted', async () => {
+    await expect(inviteService.join('u9', T)).resolves.toEqual({workspaceName: 'Acme'});
+    expect(users.joinViaInvite).toHaveBeenCalledWith('u9', 'w1');
+    expect(invites.markAccepted).toHaveBeenCalledWith('i1');
+  });
+
+  it('403 INVITE_WRONG_ACCOUNT on an email mismatch, invite untouched', async () => {
+    users.findById.mockResolvedValue({id: 'u9', email: 'bob@x.com', status: 'active'} as any);
+    await reject(inviteService.join('u9', T), 403, 'INVITE_WRONG_ACCOUNT');
+    expect(users.joinViaInvite).not.toHaveBeenCalled();
+    expect(invites.markAccepted).not.toHaveBeenCalled();
+  });
+
+  it('409 LEAVE_WORKSPACE_FIRST when the atomic update matches nothing', async () => {
+    users.joinViaInvite.mockResolvedValue(null);
+    await reject(inviteService.join('u9', T), 409, 'LEAVE_WORKSPACE_FIRST');
+    expect(invites.markAccepted).not.toHaveBeenCalled();
+  });
+
+  it('403 ACCOUNT_DEACTIVATED and 401 for missing user', async () => {
+    users.findById.mockResolvedValue({id: 'u9', email: 'ana@x.com', status: 'deactivated'} as any);
+    await reject(inviteService.join('u9', T), 403, 'ACCOUNT_DEACTIVATED');
+    users.findById.mockResolvedValue(null);
+    await reject(inviteService.join('u9', T), 401, 'UNAUTHORIZED');
+  });
+
+  it('410 for an expired invite', async () => {
+    invites.findByTokenHash.mockResolvedValue(dbInvite({expiresAt: new Date(0)}));
+    await reject(inviteService.join('u9', T), 410, 'INVITE_EXPIRED');
   });
 });
 
@@ -174,12 +229,20 @@ describe('accept', () => {
     expect(invites.markAccepted).toHaveBeenCalledWith('i1');
   });
 
-  it('throws 409 EMAIL_EXISTS on a duplicate key revokes the invite and does not mark it accepted', async () => {
+  it('throws 409 EMAIL_EXISTS on a duplicate-key race and neither revokes nor accepts the invite', async () => {
     invites.findByTokenHash.mockResolvedValue(dbInvite());
     users.create.mockRejectedValue(Object.assign(new Error('dup'), {code: 11000}));
     await reject(inviteService.accept('a'.repeat(64), 'Str0ng!pass'), 409, 'EMAIL_EXISTS');
     expect(invites.markAccepted).not.toHaveBeenCalled();
-    expect(invites.revoke).toHaveBeenCalledWith('i1');
+    expect(invites.revoke).not.toHaveBeenCalled();
+  });
+
+  it('409 EMAIL_EXISTS when the email already has an account; no create, invite not revoked', async () => {
+    invites.findByTokenHash.mockResolvedValue(dbInvite());
+    users.findByEmail.mockResolvedValue({id: 'u9'} as any);
+    await reject(inviteService.accept('a'.repeat(64), 'Str0ng!pass'), 409, 'EMAIL_EXISTS');
+    expect(users.create).not.toHaveBeenCalled();
+    expect(invites.revoke).not.toHaveBeenCalled();
   });
 
   it('rejects an accepted invite with 400 INVITE_INVALID', async () => {

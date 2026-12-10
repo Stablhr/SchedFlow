@@ -22,8 +22,12 @@ export const inviteApi = {
         email: string;
         firstName: string;
         workspaceName: string;
+        hasAccount: boolean;
       }>('/invites/lookup', {token})
     ).data,
+  join: async (token: string) =>
+    (await httpClient.post<{workspaceName: string}>('/invites/join', {token}))
+      .data,
   accept: async (data: {token: string; password: string}) =>
     (await httpClient.post<{email: string}>('/invites/accept', data)).data
 };

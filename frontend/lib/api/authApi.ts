@@ -6,7 +6,8 @@ type RegisterRequest = {
   username: string;
   email: string;
   password: string;
-  workspaceName: string;
+  role: 'manager' | 'employee';
+  workspaceName?: string;
 };
 
 type RegisterResponse = {

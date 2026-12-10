@@ -12,6 +12,52 @@ export const userRepository = {
   findActiveEmployee: (id: string, workspaceId: string) =>
     UserModel.findOne({_id: id, workspaceId, role: 'employee', status: 'active'}).exec(),
 
+  listPendingJoinRequests: (workspaceId: string) =>
+    UserModel.find({
+      role: 'employee',
+      workspaceId: null,
+      status: 'active',
+      'joinRequest.workspaceId': workspaceId,
+      'joinRequest.declinedAt': null
+    })
+      .sort({'joinRequest.requestedAt': 1})
+      .exec(),
+
+  setJoinRequest: (userId: string, workspaceId: string, requestedAt: Date) =>
+    UserModel.findOneAndUpdate(
+      {_id: userId, role: 'employee', workspaceId: null, status: 'active'},
+      {$set: {joinRequest: {workspaceId, requestedAt, declinedAt: null}}}
+    ).exec(),
+
+  clearJoinRequest: (userId: string) =>
+    UserModel.updateOne({_id: userId}, {$unset: {joinRequest: 1}}).exec(),
+
+  // Atomic: the whole precondition is in the filter, so racing clicks can't both win.
+  resolveJoinRequest: (userId: string, workspaceId: string, action: 'approve' | 'decline') =>
+    UserModel.findOneAndUpdate(
+      {
+        _id: userId,
+        role: 'employee',
+        workspaceId: null,
+        status: 'active',
+        'joinRequest.workspaceId': workspaceId,
+        'joinRequest.declinedAt': null
+      },
+      action === 'approve'
+        ? {$set: {workspaceId}, $unset: {joinRequest: 1}}
+        : {$set: {'joinRequest.declinedAt': new Date()}}
+    ).exec(),
+
+  // Atomic: only a workspace-less active employee can join.
+  joinViaInvite: (userId: string, workspaceId: string) =>
+    UserModel.findOneAndUpdate(
+      {_id: userId, role: 'employee', workspaceId: null, status: 'active'},
+      {$set: {workspaceId}, $unset: {joinRequest: 1}}
+    ).exec(),
+
+  leaveWorkspace: (userId: string) =>
+    UserModel.updateOne({_id: userId, role: 'employee'}, {$set: {workspaceId: null}}).exec(),
+
   listAll: () => UserModel.find({}).exec(),
 
   create: (data: Partial<UserDocument>) => UserModel.create(data),

@@ -45,8 +45,9 @@ export const inviteService = {
   ) {
     const email = data.email.trim().toLowerCase();
 
-    if (await userRepository.findByEmail(email)) {
-      throw new ApiError(409, ErrorCodes.EMAIL_EXISTS, 'Email already exists');
+    const account = await userRepository.findByEmail(email);
+    if (account && String(account.workspaceId) === member.workspaceId) {
+      throw new ApiError(409, ErrorCodes.ALREADY_MEMBER, 'Already a member of this workspace');
     }
     const existing = await inviteRepository.findPendingByEmail(email);
     if (existing && String(existing.workspaceId) !== member.workspaceId) {
@@ -96,11 +97,34 @@ export const inviteService = {
 
   async lookup(token: string) {
     const {invite, workspace} = await resolve(token);
-    return {email: invite.email, firstName: invite.firstName, workspaceName: workspace.name};
+    const hasAccount = !!(await userRepository.findByEmail(invite.email));
+    return {email: invite.email, firstName: invite.firstName, workspaceName: workspace.name, hasAccount};
+  },
+
+  async join(userId: string, token: string) {
+    const {invite, workspace} = await resolve(token);
+    const user = await userRepository.findById(userId);
+    if (!user) throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated');
+    if (user.status === 'deactivated') {
+      throw new ApiError(403, ErrorCodes.ACCOUNT_DEACTIVATED, 'Account is deactivated');
+    }
+    if (user.email.toLowerCase() !== invite.email) {
+      throw new ApiError(403, ErrorCodes.INVITE_WRONG_ACCOUNT, 'This invite was sent to a different account');
+    }
+    const joined = await userRepository.joinViaInvite(userId, String(invite.workspaceId));
+    if (!joined) {
+      throw new ApiError(409, ErrorCodes.LEAVE_WORKSPACE_FIRST, 'Leave your current workspace first');
+    }
+    await inviteRepository.markAccepted(String(invite.id));
+    return {workspaceName: workspace.name};
   },
 
   async accept(token: string, password: string) {
     const {invite} = await resolve(token);
+    // Existing accounts use POST /invites/join; keep the invite pending.
+    if (await userRepository.findByEmail(invite.email)) {
+      throw new ApiError(409, ErrorCodes.EMAIL_EXISTS, 'Email already exists');
+    }
     const passwordHash = await bcrypt.hash(password, 10);
     try {
       await userRepository.create({
@@ -115,7 +139,6 @@ export const inviteService = {
       });
     } catch (err) {
       if ((err as {code?: number}).code === 11000) {
-        await inviteRepository.revoke(String(invite.id)); // drop it from the pending list
         throw new ApiError(409, ErrorCodes.EMAIL_EXISTS, 'Email already exists');
       }
       throw err;

@@ -1,24 +1,27 @@
 'use client';
 
-import {useEffect} from 'react';
+import {Suspense, useEffect} from 'react';
 import Image from 'next/image';
-import {useRouter} from 'next/navigation';
+import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
-import {getHomePath} from '@/lib/auth/redirects';
+import {getHomePath, safeNextPath} from '@/lib/auth/redirects';
 import Loading from '../loading';
 
 interface AuthLayoutProps {
   children: React.ReactNode;
 }
 
-const AuthLayout = ({children}: AuthLayoutProps) => {
+const AuthShell = ({children}: AuthLayoutProps) => {
   const router = useRouter();
+  const pathname = usePathname();
+  const next = useSearchParams().get('next');
   const {data, isLoading, isFetching, isSuccess} = useMeQuery();
 
   useEffect(() => {
-    if (!isSuccess) return;
-    router.replace(getHomePath(data.user));
-  }, [data, isSuccess, router]);
+    // accept-invite is for signed-in users too (existing-account join).
+    if (!isSuccess || pathname === '/accept-invite') return;
+    router.replace(safeNextPath(next) ?? getHomePath(data.user));
+  }, [data, isSuccess, router, pathname, next]);
 
   if (isLoading || isFetching) return <Loading />;
 
@@ -48,5 +51,11 @@ const AuthLayout = ({children}: AuthLayoutProps) => {
     </div>
   );
 };
+
+const AuthLayout = ({children}: AuthLayoutProps) => (
+  <Suspense fallback={<Loading />}>
+    <AuthShell>{children}</AuthShell>
+  </Suspense>
+);
 
 export default AuthLayout;

@@ -13,11 +13,13 @@ jest.mock('../api/repositories/invite.repository', () => ({
     findByIdInWorkspace: jest.fn(),
     listPending: jest.fn(),
     revoke: jest.fn(),
-    deleteById: jest.fn()
+    deleteById: jest.fn(),
+    findByTokenHash: jest.fn(),
+    markAccepted: jest.fn()
   }
 }));
 jest.mock('../api/repositories/user.repository', () => ({
-  userRepository: {findById: jest.fn(), findByEmail: jest.fn()}
+  userRepository: {findById: jest.fn(), findByEmail: jest.fn(), joinViaInvite: jest.fn()}
 }));
 jest.mock('../api/repositories/workspace.repository', () => ({
   workspaceRepository: {findById: jest.fn()}
@@ -105,4 +107,52 @@ it('POST /api/invites/lookup with a malformed token -> 400 VALIDATION_ERROR', as
   const res = await call('post', '/api/invites/lookup').send({token: 'nope'});
   expect(res.status).toBe(400);
   expect(res.body.code).toBe('VALIDATION_ERROR');
+});
+
+describe('POST /api/invites/join', () => {
+  const T = 'a'.repeat(64);
+  const inv = (over = {}) =>
+    ({id: 'i1', workspaceId: 'w1', email: 'ana@x.com', expiresAt: new Date(Date.now() + 864e5), ...over}) as any;
+  beforeEach(() => {
+    invites.findByTokenHash.mockResolvedValue(inv());
+    workspaces.findById.mockResolvedValue({name: 'Acme'} as any);
+    users.findById.mockResolvedValue({id: 'u1', email: 'ana@x.com', role: 'employee', status: 'active'} as any);
+    users.joinViaInvite.mockResolvedValue({} as any);
+  });
+
+  it('401 without a token', async () => {
+    expect((await call('post', '/api/invites/join').send({token: T})).status).toBe(401);
+  });
+
+  it('403 for an admin token', async () => {
+    expect((await call('post', '/api/invites/join', token('a1', 'admin')).send({token: T})).status).toBe(403);
+  });
+
+  it('200 {workspaceName} and marks the invite accepted', async () => {
+    const res = await call('post', '/api/invites/join', token('u1')).send({token: T});
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({workspaceName: 'Acme'});
+    expect(invites.markAccepted).toHaveBeenCalledWith('i1');
+  });
+
+  it('403 INVITE_WRONG_ACCOUNT, invite still pending', async () => {
+    users.findById.mockResolvedValue({id: 'u1', email: 'bob@x.com', role: 'employee', status: 'active'} as any);
+    const res = await call('post', '/api/invites/join', token('u1')).send({token: T});
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('INVITE_WRONG_ACCOUNT');
+    expect(invites.markAccepted).not.toHaveBeenCalled();
+  });
+
+  it('409 LEAVE_WORKSPACE_FIRST for a manager or an employee already in a workspace', async () => {
+    users.joinViaInvite.mockResolvedValue(null);
+    const res = await call('post', '/api/invites/join', token('u1')).send({token: T});
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('LEAVE_WORKSPACE_FIRST');
+    expect(invites.markAccepted).not.toHaveBeenCalled();
+  });
+
+  it('410 for an expired invite', async () => {
+    invites.findByTokenHash.mockResolvedValue(inv({expiresAt: new Date(0)}));
+    expect((await call('post', '/api/invites/join', token('u1')).send({token: T})).status).toBe(410);
+  });
 });

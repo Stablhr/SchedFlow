@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {Suspense, useState} from 'react';
 import Link from 'next/link';
 import {Eye, EyeOff, LogIn} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -8,10 +8,10 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {login} from '@/lib/api/authApi';
-import {getHomePath} from '@/lib/auth/redirects';
+import {getHomePath, safeNextPath} from '@/lib/auth/redirects';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 
-export default function SignInPage() {
+function SignIn() {
   const searchParams = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState(searchParams.get('email') ?? '');
@@ -33,7 +33,8 @@ export default function SignInPage() {
     setErrorMessage(null);
     try {
       const users = await login({email, password});
-      router.push(getHomePath(users.user));
+      const safeNext = safeNextPath(searchParams.get('next'));
+      router.push(safeNext ?? getHomePath(users.user));
     } catch (error) {
       setErrorMessage(getFriendlyErrorMessage(error, 'Failed to sign in'));
     } finally {
@@ -124,5 +125,13 @@ export default function SignInPage() {
         </Link>
       </p>
     </div>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignIn />
+    </Suspense>
   );
 }

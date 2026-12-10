@@ -6,6 +6,8 @@ import taskRoutes from './task.routes';
 import memberRoutes from './member.routes';
 import myRoutes from './my.routes';
 import submissionRoutes from './submission.routes';
+import joinRoutes from './join.routes';
+import workspaceRoutes from './workspace.routes';
 
 const router = Router();
 
@@ -16,5 +18,7 @@ router.use('/tasks', taskRoutes);
 router.use('/members', memberRoutes);
 router.use('/my', myRoutes);
 router.use('/submissions', submissionRoutes);
+router.use('/join', joinRoutes);
+router.use('/workspace', workspaceRoutes);
 
 export default router;

@@ -9,6 +9,7 @@ import {adminRepository} from '../repositories/admin.repository';
 import {refreshSessionRepository} from '../repositories/refreshSession.repository';
 import {ApiError} from '../utils/error';
 import {emailService} from './email.service';
+import {joinService} from './join.service';
 import {ErrorCodes} from '../constants/errorCodes';
 import {verificationCodeEmailTemplate} from '../templates/verificationCodeEmail';
 import {resetPasswordEmailTemplate} from '../templates/resetPasswordEmail';
@@ -90,7 +91,8 @@ export const authService = {
     email: string;
     password: string;
     username: string;
-    workspaceName: string;
+    role: 'manager' | 'employee';
+    workspaceName?: string;
   }) {
     const [existingEmail] = await Promise.all([
       userRepository.findByEmail(data.email)
@@ -108,11 +110,14 @@ export const authService = {
       const userId = new Types.ObjectId();
       const workspaceId = new Types.ObjectId();
 
-      await workspaceRepository.create({
-        _id: workspaceId,
-        name: data.workspaceName,
-        ownerId: userId
-      });
+      const isManager = data.role === 'manager';
+      if (isManager) {
+        await joinService.createWorkspaceWithCode({
+          _id: workspaceId,
+          name: data.workspaceName!,
+          ownerId: userId
+        });
+      }
 
       let user;
       try {
@@ -126,12 +131,12 @@ export const authService = {
           verificationCode,
           verificationExpiry,
           isVerified: false,
-          role: 'manager',
-          workspaceId,
+          role: data.role,
+          workspaceId: isManager ? workspaceId : null,
           status: 'active'
         });
       } catch (createErr) {
-        await workspaceRepository.deleteById(String(workspaceId));
+        if (isManager) await workspaceRepository.deleteById(String(workspaceId));
         throw createErr;
       }
 
