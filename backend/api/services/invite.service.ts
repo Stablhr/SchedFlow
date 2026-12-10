@@ -121,6 +121,10 @@ export const inviteService = {
 
   async accept(token: string, password: string) {
     const {invite} = await resolve(token);
+    // Existing accounts use POST /invites/join; keep the invite pending.
+    if (await userRepository.findByEmail(invite.email)) {
+      throw new ApiError(409, ErrorCodes.EMAIL_EXISTS, 'Email already exists');
+    }
     const passwordHash = await bcrypt.hash(password, 10);
     try {
       await userRepository.create({
@@ -135,7 +139,6 @@ export const inviteService = {
       });
     } catch (err) {
       if ((err as {code?: number}).code === 11000) {
-        await inviteRepository.revoke(String(invite.id)); // drop it from the pending list
         throw new ApiError(409, ErrorCodes.EMAIL_EXISTS, 'Email already exists');
       }
       throw err;

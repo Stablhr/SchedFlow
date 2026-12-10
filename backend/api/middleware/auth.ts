@@ -46,6 +46,13 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   }
 }
 
+// Signed-in user account (not admin); no workspace needed, so no loadMember.
+export function requireUser(req: Request, _res: Response, next: NextFunction) {
+  return req.auth?.type === 'user'
+    ? next()
+    : next(new ApiError(403, ErrorCodes.FORBIDDEN, 'User account required'));
+}
+
 export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
   if (!req.auth) {
     return next(new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated'));
