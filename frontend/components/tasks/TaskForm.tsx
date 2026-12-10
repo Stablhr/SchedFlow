@@ -4,9 +4,9 @@ import {useState} from 'react';
 import {Plus, X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
-import type {Board} from '@/lib/api/boardApi';
 import type {Member} from '@/lib/api/memberApi';
 import type {TaskPriority} from '@/lib/api/taskApi';
+import {localToday} from '@/lib/tasks/flags';
 
 export type TaskFormValues = {
   title: string;
@@ -21,9 +21,10 @@ export type TaskFormValues = {
 
 type Props = {
   initial?: Partial<TaskFormValues>;
-  boards: Board[];
+  boards: {id: string; name: string}[];
   members: Member[];
   mode: 'create' | 'edit';
+  selfAssign?: boolean;
   submitting: boolean;
   error: string | null;
   onSubmit: (values: TaskFormValues) => void;
@@ -32,18 +33,12 @@ type Props = {
 export const fieldClass =
   'w-full rounded-md border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50';
 
-// Local YYYY-MM-DD from date parts; toISOString() is UTC and can be off by a day.
-function localToday() {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
 export function TaskForm({
   initial,
   boards,
   members,
   mode,
+  selfAssign,
   submitting,
   error,
   onSubmit
@@ -113,6 +108,7 @@ export function TaskForm({
                 ))}
               </select>
             </label>
+            {!selfAssign && (
             <label className="block space-y-1 text-sm">
               Assign to*
               <select
@@ -129,6 +125,7 @@ export function TaskForm({
                 ))}
               </select>
             </label>
+            )}
           </>
         )}
         <div className="grid grid-cols-2 gap-4">
@@ -207,7 +204,13 @@ export function TaskForm({
           </p>
         )}
         <Button type="submit" disabled={submitting}>
-          {submitting ? 'Saving...' : create ? 'Assign task' : 'Save changes'}
+          {submitting
+            ? 'Saving...'
+            : create
+              ? selfAssign
+                ? 'Add task'
+                : 'Assign task'
+              : 'Save changes'}
         </Button>
       </div>
 

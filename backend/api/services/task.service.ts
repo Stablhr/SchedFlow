@@ -3,11 +3,14 @@ import {boardRepository} from '../repositories/board.repository';
 import {taskRepository} from '../repositories/task.repository';
 import {userRepository} from '../repositories/user.repository';
 import {activityRepository} from '../repositories/activity.repository';
+import {submissionRepository} from '../repositories/submission.repository';
 import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
 import {fromDateOnly, toDateOnly} from '../utils/dateOnly';
 import type {TaskDocument} from '../models/Task.model';
-import type {CreateTaskInput, UpdateTaskInput} from '../dtos/task.dto';
+import type {ActivityType} from '../models/ActivityEvent.model';
+import type {SubmissionDocument} from '../models/Submission.model';
+import type {CreateTaskInput, SetStatusInput, UpdateTaskInput} from '../dtos/task.dto';
 
 type Names = Map<string, string>;
 const fullName = (u: {firstName: string; lastName: string}) => `${u.firstName} ${u.lastName}`;
@@ -41,7 +44,15 @@ const toDetail = (t: TaskDocument, names: Names, board: {id: string; name: strin
   archivedAt: t.archivedAt
 });
 
-type Member = {userId: string; workspaceId: string};
+// publicId stays server-side; files are fetched by index through a signed link.
+const toSubmission = (s: SubmissionDocument) => ({
+  id: String(s.id),
+  summary: s.summary,
+  createdAt: s.createdAt,
+  attachments: s.attachments.map((a) => ({name: a.name, size: a.size, format: a.format}))
+});
+
+export type Member = {userId: string; workspaceId: string};
 
 // Loads a task in the member's workspace that is still editable.
 async function findOpen(member: Member, id: string) {
@@ -51,13 +62,21 @@ async function findOpen(member: Member, id: string) {
   return task;
 }
 
-async function detailOf(task: TaskDocument, workspaceId: string) {
+// Employee mutations: my own unarchived task (else 404), still open for work (else 409).
+export async function findMineOpen(member: Member, id: string) {
+  const task = isValidObjectId(id) ? await taskRepository.findInWorkspace(id, member.workspaceId) : null;
+  if (!task || String(task.assigneeId) !== member.userId || task.archivedAt) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Task not found');
+  if (task.status === 'submitted' || task.status === 'verified') throw new ApiError(409, ErrorCodes.INVALID_TRANSITION, `Task is already ${task.status}`);
+  return task;
+}
+
+export async function detailOf(task: TaskDocument, workspaceId: string) {
   const board = await boardRepository.findInWorkspace(String(task.boardId), workspaceId);
   const names = await namesFor([String(task.assigneeId)]);
   return toDetail(task, names, {id: String(task.boardId), name: board?.name ?? ''});
 }
 
-const record = (member: Member, task: TaskDocument, type: 'edited' | 'reassigned' | 'archived', meta?: Record<string, unknown>) =>
+export const record = (member: Member, task: TaskDocument, type: ActivityType, meta?: Record<string, unknown>) =>
   activityRepository.create({
     workspaceId: member.workspaceId as unknown as Types.ObjectId,
     taskId: task.id as Types.ObjectId,
@@ -103,13 +122,24 @@ export const taskService = {
     return tasks.map((t) => toSummary(t, names));
   },
 
-  async get(workspaceId: string, id: string) {
-    const task = isValidObjectId(id) ? await taskRepository.findInWorkspace(id, workspaceId) : null;
-    if (!task) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Task not found');
+  // Newest first from the repository; a stable sort keeps that order for equal due dates.
+  async listMine(member: Member) {
+    const tasks = await taskRepository.listActiveByAssignee(member.workspaceId, member.userId);
+    const due = (t: TaskDocument) => (t.dueDate ? t.dueDate.getTime() : Infinity);
+    tasks.sort((a, b) => (due(a) === due(b) ? 0 : due(a) < due(b) ? -1 : 1));
+    const names = await namesFor([member.userId]);
+    return tasks.map((t) => toSummary(t, names));
+  },
 
-    const [board, events] = await Promise.all([
+  // With assigneeId (employee scope) another person's or an archived task is a 404.
+  async get(workspaceId: string, id: string, assigneeId?: string) {
+    const task = isValidObjectId(id) ? await taskRepository.findInWorkspace(id, workspaceId) : null;
+    if (!task || (assigneeId && (String(task.assigneeId) !== assigneeId || task.archivedAt))) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Task not found');
+
+    const [board, events, submissions] = await Promise.all([
       boardRepository.findInWorkspace(String(task.boardId), workspaceId),
-      activityRepository.listByTask(workspaceId, String(task.id))
+      activityRepository.listByTask(workspaceId, String(task.id)),
+      submissionRepository.listByTask(workspaceId, String(task.id))
     ]);
     const names = await namesFor([String(task.assigneeId), ...events.map((e) => String(e.actorId))]);
     return {
@@ -120,12 +150,22 @@ export const taskService = {
         at: e.at,
         actor: {id: String(e.actorId), name: names.get(String(e.actorId)) ?? 'Unknown'},
         meta: e.meta
-      }))
+      })),
+      submissions: submissions.map(toSubmission)
     };
   },
 
   async update(member: Member, id: string, dto: UpdateTaskInput) {
     const task = await findOpen(member, id);
+    // done is server-owned: carry it over from the existing item with the same text (each used once, in order).
+    let checklist: {text: string; done: boolean}[] | undefined;
+    if (dto.checklist) {
+      const pool = task.checklist.map((c) => ({text: c.text, done: c.done}));
+      checklist = dto.checklist.map(({text}) => {
+        const hit = pool.findIndex((c) => c.text.trim() === text);
+        return {text, done: hit >= 0 ? pool.splice(hit, 1)[0].done : false};
+      });
+    }
     const current: Record<string, unknown> = {
       title: task.title,
       description: task.description,
@@ -134,17 +174,45 @@ export const taskService = {
       checklist: task.checklist.map((c) => ({text: c.text, done: c.done})),
       attachmentRequired: task.attachmentRequired
     };
+    const next: Record<string, unknown> = {...dto, ...(checklist && {checklist})};
     const fields = (Object.keys(dto) as (keyof UpdateTaskInput)[]).filter(
-      (k) => JSON.stringify(dto[k]) !== JSON.stringify(current[k])
+      (k) => JSON.stringify(k === 'checklist' ? checklist!.map((c) => c.text) : dto[k]) !== JSON.stringify(k === 'checklist' ? (current[k] as {text: string}[]).map((c) => c.text) : current[k])
     );
     if (fields.length) {
       for (const k of fields) {
         if (k === 'dueDate') task.dueDate = fromDateOnly(dto.dueDate!);
-        else (task as unknown as Record<string, unknown>)[k] = dto[k];
+        else (task as unknown as Record<string, unknown>)[k] = next[k];
       }
       task.lastActivityAt = new Date();
       await taskRepository.save(task);
       await record(member, task, 'edited', {fields});
+    }
+    return {task: await detailOf(task, member.workspaceId)};
+  },
+
+  async setStatus(member: Member, id: string, dto: SetStatusInput) {
+    const task = await findMineOpen(member, id);
+    const reason = dto.status === 'blocked' ? dto.blockedReason : undefined;
+    if (task.status !== dto.status || (reason ?? undefined) !== (task.blockedReason ?? undefined)) {
+      const from = task.status;
+      task.status = dto.status;
+      task.blockedReason = reason;
+      task.lastActivityAt = new Date();
+      await taskRepository.save(task);
+      await record(member, task, 'status_changed', {from, to: dto.status, ...(reason && {reason})});
+    }
+    return {task: await detailOf(task, member.workspaceId)};
+  },
+
+  async tickChecklist(member: Member, id: string, index: number, done: boolean) {
+    const task = await findMineOpen(member, id);
+    const item = Number.isInteger(index) ? task.checklist[index] : undefined;
+    if (!item) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Checklist item not found');
+    if (item.done !== done) {
+      item.done = done;
+      task.lastActivityAt = new Date();
+      await taskRepository.save(task);
+      await record(member, task, 'checklist_updated', {text: item.text, done});
     }
     return {task: await detailOf(task, member.workspaceId)};
   },

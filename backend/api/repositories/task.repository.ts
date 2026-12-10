@@ -7,7 +7,24 @@ export const taskRepository = {
   listActiveByBoard: (workspaceId: string, boardId: string) =>
     TaskModel.find({workspaceId, boardId, archivedAt: null}).sort({createdAt: -1}).exec(),
 
+  listActiveByAssignee: (workspaceId: string, assigneeId: string) =>
+    TaskModel.find({workspaceId, assigneeId, archivedAt: null}).sort({createdAt: -1}).exec(),
+
   save: (task: TaskDocument) => task.save(),
+
+  // Atomic in_progress -> submitted: of two racing submits only one gets the task back, the other gets null.
+  claimSubmit: (id: string, workspaceId: string, assigneeId: string) => {
+    const now = new Date();
+    return TaskModel.findOneAndUpdate(
+      {_id: id, workspaceId, assigneeId, archivedAt: null, status: 'in_progress'},
+      {$set: {status: 'submitted', submittedAt: now, lastActivityAt: now}},
+      {new: true}
+    ).exec();
+  },
+
+  // Undo a claim whose submission could not be saved, so the employee can retry.
+  unclaimSubmit: (id: string) =>
+    TaskModel.updateOne({_id: id, status: 'submitted'}, {$set: {status: 'in_progress'}, $unset: {submittedAt: 1}}).exec(),
 
   // Includes archived tasks.
   findInWorkspace: (id: string, workspaceId: string) => TaskModel.findOne({_id: id, workspaceId}).exec(),

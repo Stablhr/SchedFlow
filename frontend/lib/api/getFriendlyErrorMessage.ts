@@ -81,6 +81,14 @@ export function getFriendlyErrorMessage(
         return "That person can't take tasks. Pick an active team member.";
       case 'TASK_ARCHIVED':
         return "This task is archived and can't be changed.";
+      case 'INVALID_TRANSITION':
+        return "This task can't be changed right now.";
+      case 'ATTACHMENT_REQUIRED':
+        return 'Please attach a file before submitting.';
+      case 'INVALID_ATTACHMENT':
+        return "One of your files couldn't be accepted. Use PDF, PNG, JPG, DOCX or XLSX files up to 10 MB.";
+      case 'UPLOADS_NOT_CONFIGURED':
+        return 'File uploads are not set up yet. Submit without a file or ask your manager.';
       case 'RATE_LIMIT_EXCEEDED':
         return 'Too many requests. Please wait a moment and try again.';
       case 'NETWORK_ERROR':

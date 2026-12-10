@@ -1,3 +1,4 @@
+import {TaskModel} from '../api/models/Task.model';
 import {taskService} from '../api/services/task.service';
 import {boardRepository} from '../api/repositories/board.repository';
 import {taskRepository} from '../api/repositories/task.repository';
@@ -11,6 +12,7 @@ jest.mock('../api/repositories/task.repository', () => ({
 jest.mock('../api/repositories/user.repository', () => ({
   userRepository: {findActiveEmployee: jest.fn(), findById: jest.fn()}
 }));
+jest.mock('../api/repositories/submission.repository', () => ({submissionRepository: {listByTask: async () => []}}));
 jest.mock('../api/repositories/activity.repository', () => ({
   activityRepository: {create: jest.fn(), listByTask: jest.fn()}
 }));
@@ -225,5 +227,50 @@ describe('update / reassign / archive', () => {
     expect(t.archivedAt).toBeInstanceOf(Date);
     expect(tasks.save).toHaveBeenCalledWith(t);
     expect(activity.create).toHaveBeenCalledWith(expect.objectContaining({type: 'archived'}));
+  });
+});
+
+describe('manager checklist merge', () => {
+  it('keeps done for unchanged texts, false for new, and server ignores client done', async () => {
+    const t: any = {id: ID, boardId: BOARD, assigneeId: ASSIGNEE, status: 'not_started', archivedAt: null, checklist: [{text: 'a', done: true}, {text: 'b', done: false}], description: ''};
+    tasks.findInWorkspace.mockResolvedValue(t);
+    await taskService.update(member, ID, {checklist: [{text: 'a', done: false}, {text: 'c'}]});
+    expect(t.checklist).toEqual([{text: 'a', done: true}, {text: 'c', done: false}]);
+  });
+  it('duplicate texts consume existing done flags once, in order', async () => {
+    const t: any = {id: ID, boardId: BOARD, assigneeId: ASSIGNEE, status: 'not_started', archivedAt: null, checklist: [{text: 'a', done: true}], description: ''};
+    tasks.findInWorkspace.mockResolvedValue(t);
+    await taskService.update(member, ID, {checklist: [{text: 'a'}, {text: 'a'}]});
+    expect(t.checklist).toEqual([{text: 'a', done: true}, {text: 'a', done: false}]);
+  });
+  it('a done-only difference is not an edit', async () => {
+    const t: any = {id: ID, boardId: BOARD, assigneeId: ASSIGNEE, status: 'not_started', archivedAt: null, checklist: [{text: 'a', done: true}], description: ''};
+    tasks.findInWorkspace.mockResolvedValue(t);
+    await taskService.update(member, ID, {checklist: [{text: 'a'}]});
+    expect(tasks.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('manager checklist merge on a real document', () => {
+  it('merges done by text from mongoose subdocuments and lists checklist as edited', async () => {
+    const doc = new TaskModel({
+      workspaceId: '507f1f77bcf86cd799439014',
+      boardId: BOARD,
+      title: 't',
+      assigneeId: ASSIGNEE,
+      createdBy: ASSIGNEE,
+      checklist: [{text: 'a', done: true}, {text: 'b', done: false}]
+    });
+    tasks.findInWorkspace.mockResolvedValue(doc);
+    tasks.save.mockResolvedValue(doc);
+    boards.findInWorkspace.mockResolvedValue({name: 'Web'} as any);
+    users.findById.mockResolvedValue(null as any);
+    activity.listByTask.mockResolvedValue([]);
+    await taskService.update(member, doc.id, {checklist: [{text: 'a'}, {text: 'c'}]});
+    expect(doc.checklist.map((c) => ({text: c.text, done: c.done}))).toEqual([
+      {text: 'a', done: true},
+      {text: 'c', done: false}
+    ]);
+    expect(activity.create).toHaveBeenCalledWith(expect.objectContaining({type: 'edited', meta: {fields: ['checklist']}}));
   });
 });

@@ -37,6 +37,13 @@ export type HistoryItem = {
   meta?: Record<string, unknown>;
 };
 
+export type Submission = {
+  id: string;
+  summary: string;
+  createdAt: string;
+  attachments: {name: string; size: number; format: string}[];
+};
+
 export type TaskInput = {
   title: string;
   description: string;
@@ -55,9 +62,11 @@ export const taskApi = {
     ).data.tasks,
   get: async (id: string) =>
     (
-      await httpClient.get<{task: TaskDetail; history: HistoryItem[]}>(
-        `/tasks/${id}`
-      )
+      await httpClient.get<{
+        task: TaskDetail;
+        history: HistoryItem[];
+        submissions: Submission[];
+      }>(`/tasks/${id}`)
     ).data,
   create: async (
     data: Omit<TaskInput, 'checklist'> & {
