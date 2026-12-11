@@ -1,12 +1,19 @@
 // No imports on purpose: time.check.ts runs this file directly with plain Node.
 
+// Monday 00:00 to next Monday 00:00 of the date's week, in local time.
+export function weekRange(date: Date): {from: Date; to: Date} {
+  const from = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  from.setDate(from.getDate() - ((from.getDay() + 6) % 7));
+  const to = new Date(from);
+  to.setDate(to.getDate() + 7);
+  return {from, to};
+}
+
 // Previous Monday 00:00 to this Monday 00:00, in the given date's local time.
 export function lastWeekRange(now: Date): {from: Date; to: Date} {
-  const to = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  to.setDate(to.getDate() - ((to.getDay() + 6) % 7));
-  const from = new Date(to);
-  from.setDate(from.getDate() - 7);
-  return {from, to};
+  const d = new Date(now);
+  d.setDate(d.getDate() - 7);
+  return weekRange(d);
 }
 
 export function relativeTime(iso: string, now = Date.now()): string {
