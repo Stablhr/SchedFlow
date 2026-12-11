@@ -16,7 +16,7 @@ import {
 import {SubmitWorkSheet} from '@/components/tasks/SubmitWorkSheet';
 import {myTaskApi, type MyTaskStatus} from '@/lib/api/myTaskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
-import {isOverdue} from '@/lib/tasks/flags';
+import {TaskFlags} from '@/components/tasks/TaskFlags';
 
 const POPUP_ERROR =
   "Couldn't open the file. Allow pop-ups for this site and try again.";
@@ -109,7 +109,12 @@ function MyTaskDetail() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">{task.title}</h1>
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight">{task.title}</h1>
+        <div className="flex flex-wrap gap-2">
+          <TaskFlags task={task} />
+        </div>
+      </div>
 
       <dl className="grid max-w-xl grid-cols-[120px_1fr] gap-2 text-sm">
         <dt className="text-muted-foreground">Board</dt>
@@ -117,11 +122,6 @@ function MyTaskDetail() {
         <dt className="text-muted-foreground">Due date</dt>
         <dd className="flex items-center gap-2">
           {due ?? 'None'}
-          {isOverdue(task) && (
-            <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-              Overdue
-            </span>
-          )}
         </dd>
         <dt className="text-muted-foreground">Priority</dt>
         <dd className="capitalize">{task.priority}</dd>

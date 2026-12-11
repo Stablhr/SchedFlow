@@ -6,6 +6,7 @@ import {useParams, useRouter} from 'next/navigation';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {Button} from '@/components/ui/button';
 import {fieldClass} from '@/components/tasks/TaskForm';
+import {TaskFlags} from '@/components/tasks/TaskFlags';
 import {formatDue} from '@/components/boards/TaskCard';
 import {
   STATUS_LABEL,
@@ -108,11 +109,9 @@ export default function ReviewSubmissionPage() {
       </Link>
       <div className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight">{task.title}</h1>
-        {task.selfAdded && (
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-            Self-added
-          </span>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <TaskFlags task={task} />
+        </div>
       </div>
 
       <dl className="grid max-w-xl grid-cols-[120px_1fr] gap-2 text-sm">
