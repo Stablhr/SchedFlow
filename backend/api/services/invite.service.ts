@@ -145,6 +145,7 @@ export const inviteService = {
       throw err;
     }
     await inviteRepository.markAccepted(String(invite.id));
+    await inviteRepository.revokePendingByEmail(invite.email, String(invite.id));
     return {email: invite.email};
   }
 };

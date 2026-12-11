@@ -5,10 +5,10 @@ import {refreshSessionRepository} from '../repositories/refreshSession.repositor
 import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
 
-async function findEmployee(workspaceId: string, id: string) {
-  const user = isValidObjectId(id) ? await userRepository.findEmployeeInWorkspace(id, workspaceId) : null;
+async function setStatus(workspaceId: string, id: string, status: 'active' | 'deactivated') {
+  const user = isValidObjectId(id) ? await userRepository.setStatus(id, workspaceId, status) : null;
   if (!user) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Member not found');
-  return user;
+  return String(user.id);
 }
 
 export const memberService = {
@@ -41,15 +41,12 @@ export const memberService = {
   },
 
   async deactivate(workspaceId: string, id: string) {
-    await findEmployee(workspaceId, id);
-    await userRepository.setStatus(id, 'deactivated');
-    await refreshSessionRepository.revokeAllForUser(id);
-    return {id, status: 'deactivated' as const};
+    const userId = await setStatus(workspaceId, id, 'deactivated');
+    await refreshSessionRepository.revokeAllForUser(userId);
+    return {id: userId, status: 'deactivated' as const};
   },
 
   async reactivate(workspaceId: string, id: string) {
-    await findEmployee(workspaceId, id);
-    await userRepository.setStatus(id, 'active');
-    return {id, status: 'active' as const};
+    return {id: await setStatus(workspaceId, id, 'active'), status: 'active' as const};
   }
 };

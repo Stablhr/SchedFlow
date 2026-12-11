@@ -309,6 +309,10 @@ export const authService = {
       throw new ApiError(404, ErrorCodes.USER_NOT_FOUND, 'User not found');
     }
 
+    if (account.status === 'deactivated') {
+      throw new ApiError(403, ErrorCodes.ACCOUNT_DEACTIVATED, 'Account is deactivated');
+    }
+
     const matches = await bcrypt.compare(currentPassword, account.passwordHash);
     if (!matches) {
       throw new ApiError(

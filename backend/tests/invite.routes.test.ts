@@ -151,6 +151,7 @@ describe('POST /api/invites/join', () => {
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('LEAVE_WORKSPACE_FIRST');
     expect(invites.markAccepted).not.toHaveBeenCalled();
+    expect(invites.revokePendingByEmail).not.toHaveBeenCalled();
   });
 
   it('410 for an expired invite', async () => {

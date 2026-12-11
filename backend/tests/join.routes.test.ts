@@ -249,6 +249,7 @@ describe('leader side', () => {
     users.resolveJoinRequest.mockResolvedValue(null);
     const res = await call('post', `/api/workspace/join-requests/${ID}/approve`, token('u1'));
     expect(res.status).toBe(404);
+    expect(invites.revokePendingByEmail).not.toHaveBeenCalled();
     expect(res.body.code).toBe('NOT_FOUND');
     users.resolveJoinRequest.mockClear();
     expect((await call('post', '/api/workspace/join-requests/nope/decline', token('u1'))).status).toBe(404);

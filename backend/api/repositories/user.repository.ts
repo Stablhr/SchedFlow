@@ -12,10 +12,9 @@ export const userRepository = {
   listEmployees: (workspaceId: string) =>
     UserModel.find({workspaceId, role: 'employee'}).sort({firstName: 1, lastName: 1}).exec(),
 
-  findEmployeeInWorkspace: (id: string, workspaceId: string) =>
-    UserModel.findOne({_id: id, workspaceId, role: 'employee'}).exec(),
-
-  setStatus: (id: string, status: 'active' | 'deactivated') => UserModel.updateOne({_id: id}, {status}).exec(),
+  // Atomic and scoped: only an employee of this workspace matches (never a manager or the caller), so a racing leave can't strand a deactivated account.
+  setStatus: (id: string, workspaceId: string, status: 'active' | 'deactivated') =>
+    UserModel.findOneAndUpdate({_id: id, workspaceId, role: 'employee'}, {status}, {new: true}).exec(),
 
   findActiveEmployee: (id: string, workspaceId: string) =>
     UserModel.findOne({_id: id, workspaceId, role: 'employee', status: 'active'}).exec(),
@@ -64,7 +63,7 @@ export const userRepository = {
     ).exec(),
 
   leaveWorkspace: (userId: string) =>
-    UserModel.updateOne({_id: userId, role: 'employee'}, {$set: {workspaceId: null}}).exec(),
+    UserModel.updateOne({_id: userId, role: 'employee', status: 'active'}, {$set: {workspaceId: null}}).exec(),
 
   listAll: () => UserModel.find({}).exec(),
 

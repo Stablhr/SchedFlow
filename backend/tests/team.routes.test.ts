@@ -14,7 +14,7 @@ jest.mock('../api/repositories/task.repository', () => ({
   taskRepository: {statsByAssignee: jest.fn(), listOpenByAssignees: jest.fn(), findInWorkspace: jest.fn()}
 }));
 jest.mock('../api/repositories/user.repository', () => ({
-  userRepository: {findById: jest.fn(), listEmployees: jest.fn(), findEmployeeInWorkspace: jest.fn(), setStatus: jest.fn()}
+  userRepository: {findById: jest.fn(), listEmployees: jest.fn(), setStatus: jest.fn()}
 }));
 jest.mock('../api/repositories/board.repository', () => ({boardRepository: {findInWorkspace: jest.fn()}}));
 jest.mock('../api/repositories/activity.repository', () => ({activityRepository: {listByTask: jest.fn()}}));
@@ -50,8 +50,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   others = {[EMP]: person()};
   users.findById.mockImplementation(async (id: string) => (id === BOSS ? person({id: BOSS, role: 'manager', firstName: 'Bo', lastName: 'Ss'}) : others[id] ?? null));
-  users.findEmployeeInWorkspace.mockResolvedValue(person());
-  users.setStatus.mockResolvedValue({} as any);
+  users.setStatus.mockImplementation(async (id: string) => ({id: id.toLowerCase()}) as any);
   tasks.statsByAssignee.mockResolvedValue(new Map());
   tasks.listOpenByAssignees.mockResolvedValue([]);
   sessions.revokeAllForUser.mockResolvedValue({} as any);
@@ -86,24 +85,29 @@ describe('deactivate / reactivate', () => {
       expect(res.status).toBe(200);
       expect(res.body).toEqual({member: {id: EMP, status: 'deactivated'}});
     }
-    expect(users.findEmployeeInWorkspace).toHaveBeenCalledWith(EMP, WS);
-    expect(users.setStatus).toHaveBeenCalledWith(EMP, 'deactivated');
+    expect(users.setStatus).toHaveBeenCalledWith(EMP, WS, 'deactivated');
     expect(sessions.revokeAllForUser).toHaveBeenCalledWith(EMP);
   });
 
   it('reactivate sets active', async () => {
     const res = await call('post', `/api/members/${EMP}/reactivate`);
     expect(res.body).toEqual({member: {id: EMP, status: 'active'}});
-    expect(users.setStatus).toHaveBeenCalledWith(EMP, 'active');
+    expect(users.setStatus).toHaveBeenCalledWith(EMP, WS, 'active');
   });
 
   it.each(['deactivate', 'reactivate'])('%s: self, other workspace or malformed id -> 404, nothing changed', async (action) => {
-    users.findEmployeeInWorkspace.mockResolvedValue(null); // the manager, or someone elsewhere, is not an employee of my workspace
+    users.setStatus.mockResolvedValue(null); // the filter matches no employee of my workspace (guard tested in user.repository.test.ts)
     expect((await call('post', `/api/members/${BOSS}/${action}`)).status).toBe(404);
     expect((await call('post', `/api/members/${EMP2}/${action}`)).status).toBe(404);
     expect((await call('post', `/api/members/abc/${action}`)).status).toBe(404);
-    expect(users.setStatus).not.toHaveBeenCalled();
+    expect(users.setStatus).toHaveBeenCalledTimes(2); // malformed id never reaches the repository
     expect(sessions.revokeAllForUser).not.toHaveBeenCalled();
+  });
+
+  it('revokes sessions by the canonical id even for an uppercase route id', async () => {
+    const res = await call('post', `/api/members/${EMP.toUpperCase()}/deactivate`);
+    expect(res.body.member.id).toBe(EMP);
+    expect(sessions.revokeAllForUser).toHaveBeenCalledWith(EMP);
   });
 
   it('403 for an employee', async () => {
@@ -115,6 +119,11 @@ describe('deactivated sessions', () => {
   it('me -> 401 ACCOUNT_DEACTIVATED', async () => {
     users.findById.mockResolvedValue(person({status: 'deactivated'}));
     await expect(authService.getMe(EMP)).rejects.toMatchObject({statusCode: 401, code: 'ACCOUNT_DEACTIVATED'});
+  });
+
+  it('changePassword -> 403 ACCOUNT_DEACTIVATED', async () => {
+    users.findById.mockResolvedValue(person({status: 'deactivated', passwordHash: 'x'}));
+    await expect(authService.changePassword(EMP, 'a', 'b')).rejects.toMatchObject({statusCode: 403, code: 'ACCOUNT_DEACTIVATED'});
   });
 
   it('refresh -> 401 invalid token', async () => {
@@ -150,6 +159,16 @@ describe('assignee.needsReassigning on GET /api/tasks/:id', () => {
   it('true when the assignee is missing', async () => {
     delete others[EMP];
     expect(await flag({})).toBe(true);
+  });
+  it('false on an archived task of a deactivated person', async () => {
+    others[EMP] = person({status: 'deactivated'});
+    expect(await flag({archivedAt: new Date()})).toBe(false);
+  });
+  it('reassigning to an active employee clears the flag', async () => {
+    others[EMP] = person({status: 'deactivated'});
+    expect(await flag({})).toBe(true);
+    others[EMP2] = person({id: EMP2});
+    expect(await flag({assigneeId: EMP2})).toBe(false);
   });
   it('false on a verified task of a deactivated person', async () => {
     others[EMP] = person({status: 'deactivated'});
