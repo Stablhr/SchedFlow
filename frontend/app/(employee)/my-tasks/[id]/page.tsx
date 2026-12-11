@@ -8,6 +8,7 @@ import {Button} from '@/components/ui/button';
 import {fieldClass} from '@/components/tasks/TaskForm';
 import {formatDue} from '@/components/boards/TaskCard';
 import {
+  ReviewLine,
   STATUS_LABEL,
   TaskHistory,
   formatAt
@@ -98,10 +99,7 @@ function MyTaskDetail() {
   const locked = task.status === 'submitted' || task.status === 'verified';
   const busy = status.isPending || tick.isPending;
   const due = formatDue(task.dueDate);
-  // History is newest first; the latest move to blocked carries the reason.
-  const blockedReason = history.find(
-    h => h.type === 'status_changed' && h.meta?.to === 'blocked'
-  )?.meta?.reason as string | undefined;
+  const latest = submissions[0];
   const sheetOpen = task.status === 'in_progress' && wantsSubmit;
   const go = (to: MyTaskStatus) => {
     setError(null);
@@ -136,10 +134,17 @@ function MyTaskDetail() {
         </p>
       )}
 
-      {task.status === 'blocked' && blockedReason && (
+      {task.status === 'blocked' && task.blockedReason && (
         <p className="text-sm">
           <span className="text-muted-foreground">Blocked: </span>
-          {blockedReason}
+          {task.blockedReason}
+        </p>
+      )}
+
+      {task.status === 'in_progress' && latest?.review?.decision === 'sent_back' && (
+        <p role="status" className="max-w-xl rounded-2xl border border-destructive/30 bg-destructive/10 p-3 text-sm">
+          <span className="font-medium">Sent back: </span>
+          {latest.review.note}
         </p>
       )}
 
@@ -249,6 +254,7 @@ function MyTaskDetail() {
               >
                 <p className="whitespace-pre-wrap">{s.summary}</p>
                 <p className="text-muted-foreground">{formatAt(s.createdAt)}</p>
+                <ReviewLine review={s.review} />
                 {s.attachments.length > 0 && (
                   <ul className="mt-1 space-y-1">
                     {s.attachments.map((a, i) => (

@@ -4,10 +4,11 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useParams} from 'next/navigation';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
-import {Button} from '@/components/ui/button';
+import {Button, buttonVariants} from '@/components/ui/button';
 import {TaskForm, fieldClass} from '@/components/tasks/TaskForm';
 import {formatDue} from '@/components/boards/TaskCard';
 import {
+  ReviewLine,
   STATUS_LABEL,
   TaskHistory,
   formatAt
@@ -208,6 +209,11 @@ export default function TaskDetailPage() {
 
       {!archived && (
         <div className="flex flex-wrap items-center gap-3">
+          {task.status === 'submitted' && (
+            <Link href={`/reviews/${task.id}`} className={buttonVariants()}>
+              Review submission
+            </Link>
+          )}
           <Button
             variant="outline"
             onClick={() => {
@@ -279,6 +285,7 @@ export default function TaskDetailPage() {
                   {s.attachments.length > 0 &&
                     ` · ${s.attachments.map(a => a.name).join(', ')}`}
                 </p>
+                <ReviewLine review={s.review} />
               </li>
             ))}
           </ul>

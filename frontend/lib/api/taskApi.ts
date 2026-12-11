@@ -27,6 +27,7 @@ export type TaskDetail = TaskSummary & {
   attachmentRequired: boolean;
   board: {id: string; name: string};
   archivedAt: string | null;
+  blockedReason: string | null;
 };
 
 export type HistoryItem = {
@@ -37,8 +38,16 @@ export type HistoryItem = {
   meta?: Record<string, unknown>;
 };
 
+export type SubmissionReview = {
+  decision: 'verified' | 'sent_back';
+  note: string | null;
+  reviewedAt: string;
+  reviewerName: string;
+};
+
 export type Submission = {
   id: string;
+  review: SubmissionReview | null;
   summary: string;
   createdAt: string;
   attachments: {name: string; size: number; format: string}[];
