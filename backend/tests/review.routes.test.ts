@@ -10,7 +10,7 @@ import {submissionRepository} from '../api/repositories/submission.repository';
 
 jest.mock('../api/repositories/board.repository', () => ({boardRepository: {findInWorkspace: jest.fn(), listActive: jest.fn()}}));
 jest.mock('../api/repositories/task.repository', () => ({
-  taskRepository: {findInWorkspace: jest.fn(), claimReview: jest.fn(), listSubmitted: jest.fn(), claimSubmit: jest.fn()}
+  taskRepository: {findInWorkspace: jest.fn(), claimReview: jest.fn(), unclaimReview: jest.fn(), listSubmitted: jest.fn(), claimSubmit: jest.fn()}
 }));
 jest.mock('../api/repositories/user.repository', () => ({userRepository: {findById: jest.fn()}}));
 jest.mock('../api/repositories/activity.repository', () => ({activityRepository: {create: jest.fn(), listByTask: jest.fn()}}));
@@ -65,7 +65,7 @@ describe('POST /api/tasks/:id/review', () => {
     const res = await review({decision: 'verified'});
     expect(res.status).toBe(200);
     expect(res.body.task.status).toBe('verified');
-    expect(tasks.claimReview).toHaveBeenCalledWith(ID, WS, 'verified', BOSS);
+    expect(tasks.claimReview).toHaveBeenCalledWith(ID, WS, 'verified', BOSS, expect.any(Date));
     expect(subs.setReview).toHaveBeenCalledWith(SUB, expect.objectContaining({decision: 'verified', reviewedBy: BOSS}));
     expect(activity.create).toHaveBeenCalledWith(expect.objectContaining({type: 'verified', taskId: ID}));
   });
@@ -87,6 +87,17 @@ describe('POST /api/tasks/:id/review', () => {
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('INVALID_TRANSITION');
     nothingWritten();
+  });
+  it('compensates when the review cannot be saved', async () => {
+    subs.setReview.mockRejectedValue(new Error('db down'));
+    tasks.unclaimReview.mockResolvedValue({} as any);
+    const res = await review({decision: 'sent_back', note: 'redo'});
+    expect(res.status).toBe(500);
+    expect(tasks.unclaimReview).toHaveBeenCalledWith(ID, WS, 'in_progress');
+  });
+  it('looks up the latest submission before claiming', async () => {
+    await review({decision: 'verified'});
+    expect(subs.findLatestByTask.mock.invocationCallOrder[0]).toBeLessThan(tasks.claimReview.mock.invocationCallOrder[0]);
   });
   it('still changes status when no submission exists', async () => {
     subs.findLatestByTask.mockResolvedValue(null);

@@ -22,17 +22,22 @@ export const taskRepository = {
     ).exec();
   },
 
-  listSubmitted: (workspaceId: string) => TaskModel.find({workspaceId, archivedAt: null, status: 'submitted'}).exec(),
+  // shortcut: newest 100 submitted tasks only, page the list if a workspace ever has more waiting.
+  listSubmitted: (workspaceId: string) =>
+    TaskModel.find({workspaceId, archivedAt: null, status: 'submitted'}).sort({submittedAt: -1}).limit(100).exec(),
 
   // Atomic submitted -> verified | in_progress: of two racing reviews only one gets the task back, the other gets null.
-  claimReview: (id: string, workspaceId: string, decision: 'verified' | 'sent_back', reviewerId: string) => {
-    const now = new Date();
+  claimReview: (id: string, workspaceId: string, decision: 'verified' | 'sent_back', reviewerId: string, now = new Date()) => {
     const update =
       decision === 'verified'
         ? {$set: {status: 'verified', verifiedAt: now, verifiedBy: reviewerId, lastActivityAt: now}}
         : {$set: {status: 'in_progress', lastActivityAt: now}, $unset: {verifiedAt: 1, verifiedBy: 1}};
     return TaskModel.findOneAndUpdate({_id: id, workspaceId, archivedAt: null, status: 'submitted'}, update, {new: true}).exec();
   },
+
+  // Undo a claimReview whose review could not be saved. `from` is the status the claim set.
+  unclaimReview: (id: string, workspaceId: string, from: 'verified' | 'in_progress') =>
+    TaskModel.updateOne({_id: id, workspaceId, status: from}, {$set: {status: 'submitted'}, $unset: {verifiedAt: 1, verifiedBy: 1}}).exec(),
 
   // Undo a claim whose submission could not be saved, so the employee can retry.
   unclaimSubmit: (id: string) =>
