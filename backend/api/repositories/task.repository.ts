@@ -61,6 +61,10 @@ export const taskRepository = {
     return new Map(rows.map((r) => [String(r._id), {active: r.active, last: r.last}]));
   },
 
+  // Open tasks of these people, newest activity first.
+  listOpenByAssignees: (workspaceId: string, assigneeIds: string[]) =>
+    TaskModel.find({workspaceId, archivedAt: null, status: {$ne: 'verified'}, assigneeId: {$in: assigneeIds}}).sort({lastActivityAt: -1}).exec(),
+
   // Includes archived tasks.
   findInWorkspace: (id: string, workspaceId: string) => TaskModel.findOne({_id: id, workspaceId}).exec(),
 

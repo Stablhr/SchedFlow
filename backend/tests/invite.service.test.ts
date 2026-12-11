@@ -14,6 +14,7 @@ jest.mock('../api/repositories/invite.repository', () => ({
     findByIdInWorkspace: jest.fn(),
     listPending: jest.fn(),
     revoke: jest.fn(),
+    revokePendingByEmail: jest.fn(),
     markAccepted: jest.fn(),
     deleteById: jest.fn()
   }
@@ -181,6 +182,7 @@ describe('join', () => {
     await expect(inviteService.join('u9', T)).resolves.toEqual({workspaceName: 'Acme'});
     expect(users.joinViaInvite).toHaveBeenCalledWith('u9', 'w1');
     expect(invites.markAccepted).toHaveBeenCalledWith('i1');
+    expect(invites.revokePendingByEmail).toHaveBeenCalledWith('ana@x.com', 'i1');
   });
 
   it('403 INVITE_WRONG_ACCOUNT on an email mismatch, invite untouched', async () => {
@@ -188,12 +190,14 @@ describe('join', () => {
     await reject(inviteService.join('u9', T), 403, 'INVITE_WRONG_ACCOUNT');
     expect(users.joinViaInvite).not.toHaveBeenCalled();
     expect(invites.markAccepted).not.toHaveBeenCalled();
+    expect(invites.revokePendingByEmail).not.toHaveBeenCalled();
   });
 
   it('409 LEAVE_WORKSPACE_FIRST when the atomic update matches nothing', async () => {
     users.joinViaInvite.mockResolvedValue(null);
     await reject(inviteService.join('u9', T), 409, 'LEAVE_WORKSPACE_FIRST');
     expect(invites.markAccepted).not.toHaveBeenCalled();
+    expect(invites.revokePendingByEmail).not.toHaveBeenCalled();
   });
 
   it('403 ACCOUNT_DEACTIVATED and 401 for missing user', async () => {
@@ -214,6 +218,7 @@ describe('accept', () => {
     invites.findByTokenHash.mockResolvedValue(dbInvite());
     users.create.mockResolvedValue({} as any);
     await expect(inviteService.accept('a'.repeat(64), 'Str0ng!pass')).resolves.toEqual({email: 'ana@x.com'});
+    expect(invites.revokePendingByEmail).toHaveBeenCalledWith('ana@x.com', 'i1');
     expect(users.create).toHaveBeenCalledWith(
       expect.objectContaining({
         email: 'ana@x.com',

@@ -17,7 +17,11 @@ function SignIn() {
   const [email, setEmail] = useState(searchParams.get('email') ?? '');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    searchParams.get('reason') === 'deactivated'
+      ? getFriendlyErrorMessage({code: 'ACCOUNT_DEACTIVATED', message: ''}, '')
+      : null
+  );
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -144,7 +144,7 @@ describe('manager', () => {
     expect(res.status).toBe(200);
     expect(res.body.history[0]).toMatchObject({id: 'ev', type: 'created', actor: {id: 'u1', name: 'M G'}});
     expect(res.body.task.board).toEqual({id: ID, name: 'Web'});
-    expect(res.body.task.assignee).toEqual({id: 'e1', name: 'E X'});
+    expect(res.body.task.assignee).toMatchObject({id: 'e1', name: 'E X'});
   });
 
   describe.each([

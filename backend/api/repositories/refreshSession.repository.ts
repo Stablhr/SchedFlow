@@ -20,6 +20,9 @@ export const refreshSessionRepository = {
       {new: true}
     ).exec(),
 
+  revokeAllForUser: (userId: string) =>
+    RefreshSessionModel.updateMany({userId, revokedAt: null}, {revokedAt: new Date()}).exec(),
+
   revokeFamily: (familyId: string) =>
     RefreshSessionModel.updateMany(
       {familyId, revokedAt: null},

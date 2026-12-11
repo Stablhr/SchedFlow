@@ -18,6 +18,12 @@ export const inviteRepository = {
 
   revoke: (id: string) => InviteModel.updateOne({_id: id}, {revokedAt: new Date()}).exec(),
 
+  revokePendingByEmail: (email: string, exceptId?: string) =>
+    InviteModel.updateMany(
+      {email: email.toLowerCase(), ...pending(), ...(exceptId ? {_id: {$ne: exceptId}} : {})},
+      {revokedAt: new Date()}
+    ).exec(),
+
   markAccepted: (id: string) => InviteModel.updateOne({_id: id}, {acceptedAt: new Date()}).exec(),
 
   deleteById: (id: string) => InviteModel.deleteOne({_id: id}).exec()

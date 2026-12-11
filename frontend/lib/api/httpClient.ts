@@ -139,8 +139,22 @@ export const httpClient = (() => {
         url === '/auth/verify' ||
         url === '/auth/resend-verification';
 
+      const rejectNormalized = (e: unknown) => {
+        const n = normalizeAxiosError(e);
+        if (
+          n.code === 'ACCOUNT_DEACTIVATED' &&
+          !isRefreshOrLoginEndpoint &&
+          typeof window !== 'undefined' &&
+          !window.location.pathname.startsWith('/sign-in')
+        ) {
+          window.location.assign('/sign-in?reason=deactivated');
+        }
+        return Promise.reject(n);
+      };
+
       if (
         status === 401 &&
+        axiosError.response?.data?.code !== 'ACCOUNT_DEACTIVATED' &&
         originalConfig &&
         !originalConfig._retry &&
         !isRefreshOrLoginEndpoint
@@ -155,14 +169,14 @@ export const httpClient = (() => {
             refreshError.response?.status === 401;
 
           if (isDefinitiveAuthFailure) {
-            return Promise.reject(normalizeAxiosError(refreshError));
+            return rejectNormalized(refreshError);
           }
 
-          return Promise.reject(normalizeAxiosError(axiosError));
+          return rejectNormalized(axiosError);
         }
       }
 
-      return Promise.reject(normalizeAxiosError(axiosError));
+      return rejectNormalized(axiosError);
     }
   );
 

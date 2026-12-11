@@ -9,7 +9,7 @@ import {TaskFlags} from '@/components/tasks/TaskFlags';
 import {overviewApi} from '@/lib/api/overviewApi';
 import {reviewApi} from '@/lib/api/reviewApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
-import {isOverdue, stalledDays} from '@/lib/tasks/flags';
+import {attentionRank, isOverdue} from '@/lib/tasks/flags';
 import {lastWeekRange, relativeTime} from '@/lib/tasks/time';
 import {excerpt} from '@/lib/tasks/text';
 import {formatAt} from '@/components/tasks/TaskHistory';
@@ -57,12 +57,11 @@ export default function OverviewPage() {
   const open = data?.openTasks ?? [];
   const active = data?.members.filter(m => m.activeTaskCount > 0).length ?? 0;
   const attention = open
-    .map(t => ({t, overdue: isOverdue(t), stalled: stalledDays(t) !== null}))
-    .filter(x => x.overdue || x.stalled)
+    .map(t => ({t, rank: attentionRank(t)}))
+    .filter((x): x is {t: typeof x.t; rank: number} => x.rank !== null)
     .sort(
       (a, b) =>
-        Number(b.overdue) - Number(a.overdue) ||
-        a.t.lastActivityAt.localeCompare(b.t.lastActivityAt)
+        a.rank - b.rank || a.t.lastActivityAt.localeCompare(b.t.lastActivityAt)
     );
   const overdueCount = open.filter(t => isOverdue(t)).length;
   const awaiting = open.filter(t => t.status === 'submitted').length;

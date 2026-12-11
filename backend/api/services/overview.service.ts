@@ -10,7 +10,7 @@ export const overviewService = {
       userRepository.listActiveEmployees(workspaceId)
     ]);
     const [names, stats] = await Promise.all([
-      namesFor(open.map((t) => String(t.assigneeId))),
+      namesFor(open.map((t) => String(t.assigneeId)), workspaceId),
       taskRepository.statsByAssignee(workspaceId, employees.map((e) => String(e.id)))
     ]);
     const members = employees

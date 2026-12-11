@@ -12,14 +12,20 @@ import type {ActivityType} from '../models/ActivityEvent.model';
 import type {SubmissionDocument} from '../models/Submission.model';
 import type {CreateTaskInput, SetStatusInput, UpdateTaskInput} from '../dtos/task.dto';
 
-export type Names = Map<string, string>;
+export type Names = Map<string, {name: string; active: boolean}>;
 const fullName = (u: {firstName: string; lastName: string}) => `${u.firstName} ${u.lastName}`;
 
 // One user lookup per distinct id. Unknown users (deleted) show as "Unknown".
-export async function namesFor(ids: string[]): Promise<Names> {
+// active = still an active employee of this workspace (else their open tasks need reassigning).
+export async function namesFor(ids: string[], workspaceId: string): Promise<Names> {
   const unique = [...new Set(ids)];
   const users = await Promise.all(unique.map((id) => userRepository.findById(id)));
-  return new Map(unique.map((id, i) => [id, users[i] ? fullName(users[i]) : 'Unknown']));
+  return new Map(
+    unique.map((id, i) => {
+      const u = users[i];
+      return [id, u ? {name: fullName(u), active: u.role === 'employee' && u.status === 'active' && String(u.workspaceId) === workspaceId} : {name: 'Unknown', active: false}];
+    })
+  );
 }
 
 export const toSummary = (t: TaskDocument, names: Names) => ({
@@ -29,7 +35,11 @@ export const toSummary = (t: TaskDocument, names: Names) => ({
   priority: t.priority,
   status: t.status,
   dueDate: t.dueDate ? toDateOnly(t.dueDate) : null,
-  assignee: {id: String(t.assigneeId), name: names.get(String(t.assigneeId)) ?? 'Unknown'},
+  assignee: {
+    id: String(t.assigneeId),
+    name: names.get(String(t.assigneeId))?.name ?? 'Unknown',
+    needsReassigning: t.status !== 'verified' && !t.archivedAt && !names.get(String(t.assigneeId))?.active
+  },
   progress: {done: t.checklist.filter((c) => c.done).length, total: t.checklist.length},
   selfAdded: String(t.createdBy) === String(t.assigneeId),
   lastActivityAt: t.lastActivityAt
@@ -52,7 +62,7 @@ const toSubmission = (s: SubmissionDocument, names: Names) => ({
   createdAt: s.createdAt,
   attachments: s.attachments.map((a) => ({name: a.name, size: a.size, format: a.format})),
   review: s.review
-    ? {decision: s.review.decision, note: s.review.note ?? null, reviewedAt: s.review.reviewedAt, reviewerName: names.get(String(s.review.reviewedBy)) ?? 'Unknown'}
+    ? {decision: s.review.decision, note: s.review.note ?? null, reviewedAt: s.review.reviewedAt, reviewerName: names.get(String(s.review.reviewedBy))?.name ?? 'Unknown'}
     : null
 });
 
@@ -76,7 +86,7 @@ export async function findMineOpen(member: Member, id: string) {
 
 export async function detailOf(task: TaskDocument, workspaceId: string) {
   const board = await boardRepository.findInWorkspace(String(task.boardId), workspaceId);
-  const names = await namesFor([String(task.assigneeId)]);
+  const names = await namesFor([String(task.assigneeId)], workspaceId);
   return toDetail(task, names, {id: String(task.boardId), name: board?.name ?? ''});
 }
 
@@ -115,14 +125,14 @@ export const taskService = {
       actorId: member.userId as unknown as Types.ObjectId,
       type: 'created'
     });
-    return toSummary(task, new Map([[dto.assigneeId, fullName(assignee)]]));
+    return toSummary(task, new Map([[dto.assigneeId, {name: fullName(assignee), active: true}]]));
   },
 
   async listByBoard(workspaceId: string, boardId: string) {
     const board = isValidObjectId(boardId) ? await boardRepository.findActiveInWorkspace(boardId, workspaceId) : null;
     if (!board) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Board not found');
     const tasks = await taskRepository.listActiveByBoard(workspaceId, boardId);
-    const names = await namesFor(tasks.map((t) => String(t.assigneeId)));
+    const names = await namesFor(tasks.map((t) => String(t.assigneeId)), workspaceId);
     return tasks.map((t) => toSummary(t, names));
   },
 
@@ -131,7 +141,7 @@ export const taskService = {
     const tasks = await taskRepository.listActiveByAssignee(member.workspaceId, member.userId);
     const due = (t: TaskDocument) => (t.dueDate ? t.dueDate.getTime() : Infinity);
     tasks.sort((a, b) => (due(a) === due(b) ? 0 : due(a) < due(b) ? -1 : 1));
-    const names = await namesFor([member.userId]);
+    const names = await namesFor([member.userId], member.workspaceId);
     return tasks.map((t) => toSummary(t, names));
   },
 
@@ -145,14 +155,14 @@ export const taskService = {
       activityRepository.listByTask(workspaceId, String(task.id)),
       submissionRepository.listByTask(workspaceId, String(task.id))
     ]);
-    const names = await namesFor([String(task.assigneeId), ...events.map((e) => String(e.actorId)), ...submissions.flatMap((s) => (s.review ? [String(s.review.reviewedBy)] : []))]);
+    const names = await namesFor([String(task.assigneeId), ...events.map((e) => String(e.actorId)), ...submissions.flatMap((s) => (s.review ? [String(s.review.reviewedBy)] : []))], workspaceId);
     return {
       task: toDetail(task, names, {id: String(task.boardId), name: board?.name ?? ''}),
       history: events.map((e) => ({
         id: String(e.id),
         type: e.type,
         at: e.at,
-        actor: {id: String(e.actorId), name: names.get(String(e.actorId)) ?? 'Unknown'},
+        actor: {id: String(e.actorId), name: names.get(String(e.actorId))?.name ?? 'Unknown'},
         meta: e.meta
       })),
       submissions: submissions.map((s) => toSubmission(s, names))
@@ -227,7 +237,7 @@ export const taskService = {
     if (!assignee) throw new ApiError(400, ErrorCodes.INVALID_ASSIGNEE, 'Assignee must be an active employee');
     const from = String(task.assigneeId);
     if (from !== assigneeId) {
-      const fromName = (await namesFor([from])).get(from);
+      const fromName = (await namesFor([from], member.workspaceId)).get(from)?.name;
       task.assigneeId = assigneeId as unknown as Types.ObjectId;
       task.lastActivityAt = new Date();
       await taskRepository.save(task);

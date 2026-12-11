@@ -70,7 +70,7 @@ describe('GET /api/overview', () => {
   it('keeps open tasks of someone who is no longer an active member', async () => {
     tasks.listOpen.mockResolvedValue([taskDoc({assigneeId: GONE})]);
     const res = await get(Q);
-    expect(res.body.openTasks[0].assignee).toEqual({id: GONE, name: 'Gone Dev'});
+    expect(res.body.openTasks[0].assignee).toEqual({id: GONE, name: 'Gone Dev', needsReassigning: true});
     expect(res.body.members).toEqual([]);
   });
 

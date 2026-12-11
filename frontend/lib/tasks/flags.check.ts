@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {isOverdue, sortNextSteps, stalledDays} from './flags.ts';
+import {attentionRank, isOverdue, sortNextSteps, stalledDays} from './flags.ts';
 
 const today = '2026-12-10';
 const t = (dueDate: string | null, status: string, id = 'x') => ({
@@ -39,4 +39,11 @@ assert.equal(
   stalledDays({status: 'in_progress', lastActivityAt: 'not-a-date'}, now),
   null
 );
+const a = (n: boolean, due: string | null, st = 'in_progress', last = '2026-12-19T00:00:00Z') => ({
+  dueDate: due, status: st, assignee: {needsReassigning: n}, lastActivityAt: last
+});
+assert.equal(attentionRank(a(true, '2026-12-01'), now, today), 0);
+assert.equal(attentionRank(a(true, null), now, today), 1);
+assert.equal(attentionRank(a(false, null, 'in_progress', '2026-12-10T00:00:00Z'), now, today), 2);
+assert.equal(attentionRank(a(false, null), now, today), null);
 console.log('flags check passed');

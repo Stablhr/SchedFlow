@@ -15,6 +15,7 @@ jest.mock('../api/repositories/invite.repository', () => ({
     revoke: jest.fn(),
     deleteById: jest.fn(),
     findByTokenHash: jest.fn(),
+    revokePendingByEmail: jest.fn(),
     markAccepted: jest.fn()
   }
 }));
@@ -133,6 +134,7 @@ describe('POST /api/invites/join', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({workspaceName: 'Acme'});
     expect(invites.markAccepted).toHaveBeenCalledWith('i1');
+    expect(invites.revokePendingByEmail).toHaveBeenCalledWith('ana@x.com', 'i1');
   });
 
   it('403 INVITE_WRONG_ACCOUNT, invite still pending', async () => {
@@ -149,6 +151,7 @@ describe('POST /api/invites/join', () => {
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('LEAVE_WORKSPACE_FIRST');
     expect(invites.markAccepted).not.toHaveBeenCalled();
+    expect(invites.revokePendingByEmail).not.toHaveBeenCalled();
   });
 
   it('410 for an expired invite', async () => {

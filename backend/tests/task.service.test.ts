@@ -67,7 +67,7 @@ describe('create', () => {
     expect(activity.create).toHaveBeenCalledWith(
       expect.objectContaining({type: 'created', taskId: ID, actorId: 'm1', workspaceId: 'w1'})
     );
-    expect(task.assignee).toEqual({id: ASSIGNEE, name: 'Ann Lee'});
+    expect(task.assignee).toEqual({id: ASSIGNEE, name: 'Ann Lee', needsReassigning: false});
     expect(task.selfAdded).toBe(false);
   });
 
