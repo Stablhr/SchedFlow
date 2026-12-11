@@ -51,6 +51,12 @@ export const taskRepository = {
   countVerifiedBetween: (workspaceId: string, from: Date, to: Date) =>
     TaskModel.countDocuments({workspaceId, verifiedAt: {$gte: from, $lt: to}}).exec(),
 
+  // Archived tasks count: verified work stays verified. shortcut: unpaged, bounded by the 31-day range cap.
+  listVerifiedBetween: (workspaceId: string, from: Date, to: Date) =>
+    TaskModel.find({workspaceId, verifiedAt: {$gte: from, $lt: to}}).sort({verifiedAt: 1}).exec(),
+
+  countSubmitted: (workspaceId: string) => TaskModel.countDocuments({workspaceId, status: 'submitted', archivedAt: null}).exec(),
+
   // Map<assigneeId, {active: open tasks, last: newest activity over all unarchived tasks}>
   async statsByAssignee(workspaceId: string, assigneeIds: string[]) {
     if (!assigneeIds.length) return new Map<string, {active: number; last: Date | null}>();
