@@ -110,13 +110,13 @@ export default function ReviewSubmissionPage() {
         Back to Ready to review
       </Link>
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">{task.title}</h1>
+        <h1 className="break-words text-3xl font-bold tracking-tight">{task.title}</h1>
         <div className="flex flex-wrap gap-2">
           <TaskFlags task={task} />
         </div>
       </div>
 
-      <dl className="grid max-w-xl grid-cols-[120px_1fr] gap-2 text-sm">
+      <dl className="grid max-w-xl grid-cols-[100px_minmax(0,1fr)] break-words sm:grid-cols-[120px_minmax(0,1fr)] gap-2 text-sm">
         <dt className="text-muted-foreground">Employee</dt>
         <dd>{task.assignee.name}</dd>
         <dt className="text-muted-foreground">Board</dt>

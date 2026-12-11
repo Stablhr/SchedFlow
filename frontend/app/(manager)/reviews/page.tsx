@@ -44,7 +44,7 @@ export default function ReviewsPage() {
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-semibold">{r.title}</h2>
+                  <h2 className="break-words font-semibold">{r.title}</h2>
                   <p className="text-muted-foreground">
                     {r.assigneeName} · {r.boardName} · Submitted{' '}
                     {formatAt(r.submittedAt)}

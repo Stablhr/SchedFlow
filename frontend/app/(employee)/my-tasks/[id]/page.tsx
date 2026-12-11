@@ -1,6 +1,6 @@
 'use client';
 
-import {Suspense, useState} from 'react';
+import {Suspense, useRef, useState} from 'react';
 import Link from 'next/link';
 import {useParams, useRouter, useSearchParams} from 'next/navigation';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
@@ -26,6 +26,7 @@ function MyTaskDetail() {
   const router = useRouter();
   const wantsSubmit = useSearchParams().get('submit') === '1';
   const queryClient = useQueryClient();
+  const submitBtn = useRef<HTMLButtonElement>(null);
   const [blocking, setBlocking] = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -111,13 +112,13 @@ function MyTaskDetail() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">{task.title}</h1>
+        <h1 className="break-words text-3xl font-bold tracking-tight">{task.title}</h1>
         <div className="flex flex-wrap gap-2">
           <TaskFlags task={task} />
         </div>
       </div>
 
-      <dl className="grid max-w-xl grid-cols-[120px_1fr] gap-2 text-sm">
+      <dl className="grid max-w-xl grid-cols-[100px_minmax(0,1fr)] break-words sm:grid-cols-[120px_minmax(0,1fr)] gap-2 text-sm">
         <dt className="text-muted-foreground">Board</dt>
         <dd>{task.board.name}</dd>
         <dt className="text-muted-foreground">Due date</dt>
@@ -201,6 +202,7 @@ function MyTaskDetail() {
                   Mark blocked
                 </Button>
                 <Button
+                  ref={submitBtn}
                   disabled={busy}
                   onClick={() => {
                     setError(null);
@@ -295,6 +297,7 @@ function MyTaskDetail() {
       {sheetOpen && (
         <SubmitWorkSheet
           task={task}
+          returnFocusRef={submitBtn}
           onClose={() => router.replace(`/my-tasks/${id}`)}
         />
       )}

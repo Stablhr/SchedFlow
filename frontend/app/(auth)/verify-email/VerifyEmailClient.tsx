@@ -16,6 +16,7 @@ import {
   verifyPasswordResetCode,
   resendPasswordResetCode
 } from '@/lib/api/authApi';
+import {safeNextPath} from '@/lib/auth/redirects';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 
 export default function VerifyEmailClient() {
@@ -24,6 +25,10 @@ export default function VerifyEmailClient() {
 
   const emailFromQuery = searchParams.get('email') ?? '';
   const mode = searchParams.get('mode');
+  const next = safeNextPath(searchParams.get('next'));
+  const signInHref = next
+    ? `/sign-in?email=${encodeURIComponent(emailFromQuery)}&next=${encodeURIComponent(next)}`
+    : '/sign-in';
   const isResetMode = mode === 'reset';
 
   const [code, setCode] = useState('');
@@ -59,7 +64,7 @@ export default function VerifyEmailClient() {
           code: code.trim()
         });
         setSuccessMessage('Your email has been verified. You can now sign in.');
-        router.push('/sign-in');
+        router.push(signInHref);
       }
     } catch (error) {
       setErrorMessage(getFriendlyErrorMessage(error, 'Verification failed.'));
@@ -174,7 +179,7 @@ export default function VerifyEmailClient() {
           <>
             Remember your password?{' '}
             <Link
-              href="/sign-in"
+              href={signInHref}
               className="text-primary font-semibold hover:underline"
             >
               Sign in
@@ -184,7 +189,7 @@ export default function VerifyEmailClient() {
           <>
             Already verified?{' '}
             <Link
-              href="/sign-in"
+              href={signInHref}
               className="text-primary font-semibold hover:underline"
             >
               Sign in

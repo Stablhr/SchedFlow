@@ -40,6 +40,14 @@ function SignIn() {
       const safeNext = safeNextPath(searchParams.get('next'));
       router.push(safeNext ?? getHomePath(users.user));
     } catch (error) {
+      const next = safeNextPath(searchParams.get('next'));
+      // An unverified account invited by link verifies first, then returns to the invite.
+      if (next && (error as {code?: string}).code === 'NOT_VERIFIED') {
+        router.push(
+          `/verify-email?email=${encodeURIComponent(email.trim())}&next=${encodeURIComponent(next)}`
+        );
+        return;
+      }
       setErrorMessage(getFriendlyErrorMessage(error, 'Failed to sign in'));
     } finally {
       setIsSubmitting(false);

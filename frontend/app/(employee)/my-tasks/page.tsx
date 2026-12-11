@@ -88,7 +88,7 @@ export default function MyTasksPage() {
                 className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 text-sm"
               >
                 <div className="space-y-1">
-                  <p className="font-medium">{t.title}</p>
+                  <p className="break-words font-medium">{t.title}</p>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     {due && <span>{due}</span>}
                     <TaskFlags task={t} />

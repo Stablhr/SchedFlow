@@ -1,0 +1,82 @@
+'use client';
+
+import {useEffect, useRef, useState} from 'react';
+import {Menu, X} from 'lucide-react';
+import AppSidebar, {SidebarContent, type AppRole} from '@/components/app/AppSidebar';
+
+// Sidebar from lg up; below that a top bar whose Menu button opens the same nav in a native modal <dialog>
+// (focus trap and Escape come from showModal()).
+export default function AppFrame({
+  role,
+  children
+}: {
+  role: AppRole;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+
+  // Resizing up to lg hides the drawer; close it so the page isn't left inert.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => mq.matches && setOpen(false);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return (
+    <div className="flex min-h-screen flex-col gap-4 p-4 lg:flex-row lg:gap-6 lg:p-6">
+      <header className="flex items-center justify-between rounded-2xl bg-sidebar px-4 py-3 text-sidebar-foreground lg:hidden">
+        <p className="text-lg font-bold">SchedFlow</p>
+        <button
+          ref={menuBtn}
+          type="button"
+          aria-label="Open menu"
+          aria-expanded={open}
+          aria-controls="app-drawer"
+          onClick={() => setOpen(true)}
+          className="rounded-full p-2 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        >
+          <Menu size={22} aria-hidden="true" />
+        </button>
+      </header>
+
+      <AppSidebar role={role} />
+
+      <dialog
+        ref={dialogRef}
+        id="app-drawer"
+        aria-label="Menu"
+        className="m-0 h-full max-h-none w-72 max-w-[85vw] bg-sidebar p-0 text-sidebar-foreground backdrop:bg-foreground/40"
+        onClose={() => {
+          setOpen(false);
+          menuBtn.current?.focus();
+        }}
+      >
+        {open && (
+          <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
+            <button
+              type="button"
+              aria-label="Close menu"
+              onClick={() => setOpen(false)}
+              className="self-end rounded-full p-2 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+            >
+              <X size={22} aria-hidden="true" />
+            </button>
+            <SidebarContent role={role} onNavigate={() => setOpen(false)} />
+          </div>
+        )}
+      </dialog>
+
+      <main className="min-w-0 flex-1 space-y-4">{children}</main>
+    </div>
+  );
+}

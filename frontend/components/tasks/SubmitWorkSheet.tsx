@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState, type RefObject} from 'react';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
 import {Button} from '@/components/ui/button';
 import {fieldClass} from '@/components/tasks/TaskForm';
@@ -15,9 +15,11 @@ export {ACCEPT, MAX_BYTES, MAX_FILES};
 
 export function SubmitWorkSheet({
   task,
+  returnFocusRef,
   onClose
 }: {
   task: TaskDetail;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -36,9 +38,10 @@ export function SubmitWorkSheet({
     summaryRef.current?.focus();
     return () => {
       d?.close();
-      opener?.focus();
+      // The button we return to is still mounted when the sheet unmounts, so reading .current here is intended.
+      (returnFocusRef?.current ?? opener)?.focus();
     };
-  }, []);
+  }, [returnFocusRef]);
 
   const submit = useMutation({
     mutationFn: async () => {
