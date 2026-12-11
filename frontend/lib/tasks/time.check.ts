@@ -18,5 +18,6 @@ const ago = (ms: number) => new Date(now - ms).toISOString();
 assert.equal(relativeTime(ago(30_000), now), 'just now');
 assert.equal(relativeTime(ago(5 * 60_000), now), '5 min ago');
 assert.equal(relativeTime(ago(3 * 3_600_000), now), '3 h ago');
+assert.equal(relativeTime('not-a-date', now), '');
 assert.equal(relativeTime(ago(2 * 86_400_000), now), '2 d ago');
 console.log('time.check ok');

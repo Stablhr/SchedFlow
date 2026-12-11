@@ -43,9 +43,9 @@ export const taskRepository = {
   unclaimSubmit: (id: string) =>
     TaskModel.updateOne({_id: id, status: 'submitted'}, {$set: {status: 'in_progress'}, $unset: {submittedAt: 1}}).exec(),
 
-  // shortcut: newest 500 open tasks only, page or filter if a workspace ever has more.
+  // shortcut: the 500 least recently updated open tasks only (they are the ones Needs your attention shows), page or filter if a workspace ever has more.
   listOpen: (workspaceId: string) =>
-    TaskModel.find({workspaceId, archivedAt: null, status: {$ne: 'verified'}}).sort({lastActivityAt: -1}).limit(500).exec(),
+    TaskModel.find({workspaceId, archivedAt: null, status: {$ne: 'verified'}}).sort({lastActivityAt: 1}).limit(500).exec(),
 
   // Archived tasks count: verified work stays verified.
   countVerifiedBetween: (workspaceId: string, from: Date, to: Date) =>

@@ -188,7 +188,7 @@ export default function OverviewPage() {
             )}
             {others > 0 && (
               <Link href="/reviews" className={LINK}>
-                {others} others waiting
+                {others} {others === 1 ? 'other' : 'others'} waiting
               </Link>
             )}
           </div>

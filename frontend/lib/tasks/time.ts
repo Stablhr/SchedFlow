@@ -11,6 +11,7 @@ export function lastWeekRange(now: Date): {from: Date; to: Date} {
 
 export function relativeTime(iso: string, now = Date.now()): string {
   const min = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  if (Number.isNaN(min)) return '';
   if (min < 1) return 'just now';
   if (min < 60) return `${min} min ago`;
   if (min < 1440) return `${Math.floor(min / 60)} h ago`;
