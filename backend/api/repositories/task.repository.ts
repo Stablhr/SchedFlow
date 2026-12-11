@@ -22,6 +22,18 @@ export const taskRepository = {
     ).exec();
   },
 
+  listSubmitted: (workspaceId: string) => TaskModel.find({workspaceId, archivedAt: null, status: 'submitted'}).exec(),
+
+  // Atomic submitted -> verified | in_progress: of two racing reviews only one gets the task back, the other gets null.
+  claimReview: (id: string, workspaceId: string, decision: 'verified' | 'sent_back', reviewerId: string) => {
+    const now = new Date();
+    const update =
+      decision === 'verified'
+        ? {$set: {status: 'verified', verifiedAt: now, verifiedBy: reviewerId, lastActivityAt: now}}
+        : {$set: {status: 'in_progress', lastActivityAt: now}, $unset: {verifiedAt: 1, verifiedBy: 1}};
+    return TaskModel.findOneAndUpdate({_id: id, workspaceId, archivedAt: null, status: 'submitted'}, update, {new: true}).exec();
+  },
+
   // Undo a claim whose submission could not be saved, so the employee can retry.
   unclaimSubmit: (id: string) =>
     TaskModel.updateOne({_id: id, status: 'submitted'}, {$set: {status: 'in_progress'}, $unset: {submittedAt: 1}}).exec(),

@@ -12,11 +12,11 @@ import type {ActivityType} from '../models/ActivityEvent.model';
 import type {SubmissionDocument} from '../models/Submission.model';
 import type {CreateTaskInput, SetStatusInput, UpdateTaskInput} from '../dtos/task.dto';
 
-type Names = Map<string, string>;
+export type Names = Map<string, string>;
 const fullName = (u: {firstName: string; lastName: string}) => `${u.firstName} ${u.lastName}`;
 
 // One user lookup per distinct id. Unknown users (deleted) show as "Unknown".
-async function namesFor(ids: string[]): Promise<Names> {
+export async function namesFor(ids: string[]): Promise<Names> {
   const unique = [...new Set(ids)];
   const users = await Promise.all(unique.map((id) => userRepository.findById(id)));
   return new Map(unique.map((id, i) => [id, users[i] ? fullName(users[i]) : 'Unknown']));
@@ -38,6 +38,7 @@ const toSummary = (t: TaskDocument, names: Names) => ({
 const toDetail = (t: TaskDocument, names: Names, board: {id: string; name: string}) => ({
   ...toSummary(t, names),
   description: t.description,
+  blockedReason: t.blockedReason ?? null,
   checklist: t.checklist.map((c) => ({text: c.text, done: c.done})),
   attachmentRequired: t.attachmentRequired,
   board,
@@ -45,11 +46,14 @@ const toDetail = (t: TaskDocument, names: Names, board: {id: string; name: strin
 });
 
 // publicId stays server-side; files are fetched by index through a signed link.
-const toSubmission = (s: SubmissionDocument) => ({
+const toSubmission = (s: SubmissionDocument, names: Names) => ({
   id: String(s.id),
   summary: s.summary,
   createdAt: s.createdAt,
-  attachments: s.attachments.map((a) => ({name: a.name, size: a.size, format: a.format}))
+  attachments: s.attachments.map((a) => ({name: a.name, size: a.size, format: a.format})),
+  review: s.review
+    ? {decision: s.review.decision, note: s.review.note ?? null, reviewedAt: s.review.reviewedAt, reviewerName: names.get(String(s.review.reviewedBy)) ?? 'Unknown'}
+    : null
 });
 
 export type Member = {userId: string; workspaceId: string};
@@ -141,7 +145,7 @@ export const taskService = {
       activityRepository.listByTask(workspaceId, String(task.id)),
       submissionRepository.listByTask(workspaceId, String(task.id))
     ]);
-    const names = await namesFor([String(task.assigneeId), ...events.map((e) => String(e.actorId))]);
+    const names = await namesFor([String(task.assigneeId), ...events.map((e) => String(e.actorId)), ...submissions.flatMap((s) => (s.review ? [String(s.review.reviewedBy)] : []))]);
     return {
       task: toDetail(task, names, {id: String(task.boardId), name: board?.name ?? ''}),
       history: events.map((e) => ({
@@ -151,7 +155,7 @@ export const taskService = {
         actor: {id: String(e.actorId), name: names.get(String(e.actorId)) ?? 'Unknown'},
         meta: e.meta
       })),
-      submissions: submissions.map(toSubmission)
+      submissions: submissions.map((s) => toSubmission(s, names))
     };
   },
 
