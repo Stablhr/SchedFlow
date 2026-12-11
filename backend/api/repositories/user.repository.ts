@@ -9,6 +9,14 @@ export const userRepository = {
   listActiveEmployees: (workspaceId: string) =>
     UserModel.find({workspaceId, role: 'employee', status: 'active'}).sort({firstName: 1}).exec(),
 
+  listEmployees: (workspaceId: string) =>
+    UserModel.find({workspaceId, role: 'employee'}).sort({firstName: 1, lastName: 1}).exec(),
+
+  findEmployeeInWorkspace: (id: string, workspaceId: string) =>
+    UserModel.findOne({_id: id, workspaceId, role: 'employee'}).exec(),
+
+  setStatus: (id: string, status: 'active' | 'deactivated') => UserModel.updateOne({_id: id}, {status}).exec(),
+
   findActiveEmployee: (id: string, workspaceId: string) =>
     UserModel.findOne({_id: id, workspaceId, role: 'employee', status: 'active'}).exec(),
 

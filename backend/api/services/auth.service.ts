@@ -370,6 +370,9 @@ export const authService = {
     if (!user) {
       throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated');
     }
+    if (user.status === 'deactivated') {
+      throw new ApiError(401, ErrorCodes.ACCOUNT_DEACTIVATED, 'Account is deactivated');
+    }
 
     const workspace = user.workspaceId
       ? await workspaceRepository.findById(String(user.workspaceId))
@@ -409,7 +412,7 @@ export const authService = {
       throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
     }
 
-    if (!account.isVerified) {
+    if (!account.isVerified || account.status === 'deactivated') {
       throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
     }
 

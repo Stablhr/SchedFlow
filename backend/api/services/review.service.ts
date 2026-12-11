@@ -44,7 +44,7 @@ export const reviewService = {
     const [latest, boards, names] = await Promise.all([
       submissionRepository.latestForTasks(workspaceId, tasks.map((t) => String(t.id))),
       Promise.all(boardIds.map((b) => boardRepository.findInWorkspace(b, workspaceId))), // includes archived boards
-      namesFor(tasks.map((t) => String(t.assigneeId)))
+      namesFor(tasks.map((t) => String(t.assigneeId)), workspaceId)
     ]);
     const boardName = new Map(boardIds.map((id, i) => [id, boards[i]?.name ?? '']));
     return tasks
@@ -57,7 +57,7 @@ export const reviewService = {
         taskId: String(t.id),
         title: t.title,
         boardName: boardName.get(String(t.boardId)) ?? '',
-        assigneeName: names.get(String(t.assigneeId)) ?? 'Unknown',
+        assigneeName: names.get(String(t.assigneeId))?.name ?? 'Unknown',
         dueDate: t.dueDate ? toDateOnly(t.dueDate) : null,
         submissionId: String(s.id),
         submittedAt: s.createdAt,

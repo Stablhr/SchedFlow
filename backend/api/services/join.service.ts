@@ -1,6 +1,7 @@
 import {randomInt} from 'crypto';
 import {isValidObjectId, Types} from 'mongoose';
 import {userRepository} from '../repositories/user.repository';
+import {inviteRepository} from '../repositories/invite.repository';
 import {workspaceRepository} from '../repositories/workspace.repository';
 import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
@@ -129,5 +130,6 @@ export const joinService = {
     if (!isValidObjectId(userId)) throw notFound();
     const updated = await userRepository.resolveJoinRequest(userId, workspaceId, action);
     if (!updated) throw notFound();
+    if (action === 'approve') await inviteRepository.revokePendingByEmail(updated.email);
   }
 };

@@ -14,6 +14,7 @@ jest.mock('../api/repositories/invite.repository', () => ({
     findByIdInWorkspace: jest.fn(),
     listPending: jest.fn(),
     revoke: jest.fn(),
+    revokePendingByEmail: jest.fn(),
     markAccepted: jest.fn(),
     deleteById: jest.fn()
   }
@@ -181,6 +182,7 @@ describe('join', () => {
     await expect(inviteService.join('u9', T)).resolves.toEqual({workspaceName: 'Acme'});
     expect(users.joinViaInvite).toHaveBeenCalledWith('u9', 'w1');
     expect(invites.markAccepted).toHaveBeenCalledWith('i1');
+    expect(invites.revokePendingByEmail).toHaveBeenCalledWith('ana@x.com', 'i1');
   });
 
   it('403 INVITE_WRONG_ACCOUNT on an email mismatch, invite untouched', async () => {

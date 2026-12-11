@@ -8,5 +8,8 @@ const router = Router();
 router.use(workspaceLimiter, requireAuth, loadMember, requireRole('manager'));
 
 router.get('/', memberController.list);
+router.get('/team', memberController.team);
+router.post('/:id/deactivate', memberController.deactivate);
+router.post('/:id/reactivate', memberController.reactivate);
 
 export default router;

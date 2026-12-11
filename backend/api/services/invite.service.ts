@@ -116,6 +116,7 @@ export const inviteService = {
       throw new ApiError(409, ErrorCodes.LEAVE_WORKSPACE_FIRST, 'Leave your current workspace first');
     }
     await inviteRepository.markAccepted(String(invite.id));
+    await inviteRepository.revokePendingByEmail(invite.email, String(invite.id));
     return {workspaceName: workspace.name};
   },
 

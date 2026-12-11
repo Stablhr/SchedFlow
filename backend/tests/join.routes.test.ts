@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import app from '../app';
 import {env} from '../api/config/env';
 import {userRepository} from '../api/repositories/user.repository';
+import {inviteRepository} from '../api/repositories/invite.repository';
 import {workspaceRepository} from '../api/repositories/workspace.repository';
 import {joinService} from '../api/services/join.service';
 
@@ -16,11 +17,13 @@ jest.mock('../api/repositories/user.repository', () => ({
     resolveJoinRequest: jest.fn()
   }
 }));
+jest.mock('../api/repositories/invite.repository', () => ({inviteRepository: {revokePendingByEmail: jest.fn()}}));
 jest.mock('../api/repositories/workspace.repository', () => ({
   workspaceRepository: {findById: jest.fn(), findByJoinCode: jest.fn(), setJoinCode: jest.fn(), setJoinCodeIfMissing: jest.fn()}
 }));
 
 const users = jest.mocked(userRepository);
+const invites = jest.mocked(inviteRepository);
 const workspaces = jest.mocked(workspaceRepository);
 
 type Method = 'get' | 'post' | 'delete';
@@ -231,11 +234,14 @@ describe('leader side', () => {
 
   it('approve / decline run the atomic update scoped to my workspace', async () => {
     asManager();
-    users.resolveJoinRequest.mockResolvedValue({} as any);
+    users.resolveJoinRequest.mockResolvedValue({email: 'Ann@X.com'} as any);
     expect((await call('post', `/api/workspace/join-requests/${ID}/approve`, token('u1'))).status).toBe(204);
+    expect(invites.revokePendingByEmail).toHaveBeenCalledTimes(1);
+    expect(invites.revokePendingByEmail).toHaveBeenCalledWith('Ann@X.com');
     expect(users.resolveJoinRequest).toHaveBeenLastCalledWith(ID, WS, 'approve');
     expect((await call('post', `/api/workspace/join-requests/${ID}/decline`, token('u1'))).status).toBe(204);
     expect(users.resolveJoinRequest).toHaveBeenLastCalledWith(ID, WS, 'decline');
+    expect(invites.revokePendingByEmail).toHaveBeenCalledTimes(1); // only approve
   });
 
   it('404 when the atomic update matches nothing, or the id is malformed', async () => {
