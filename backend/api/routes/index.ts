@@ -9,6 +9,7 @@ import submissionRoutes from './submission.routes';
 import reviewRoutes from './review.routes';
 import joinRoutes from './join.routes';
 import workspaceRoutes from './workspace.routes';
+import overviewRoutes from './overview.routes';
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use('/submissions', submissionRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/join', joinRoutes);
 router.use('/workspace', workspaceRoutes);
+router.use('/overview', overviewRoutes);
 
 export default router;

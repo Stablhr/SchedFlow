@@ -22,7 +22,7 @@ export async function namesFor(ids: string[]): Promise<Names> {
   return new Map(unique.map((id, i) => [id, users[i] ? fullName(users[i]) : 'Unknown']));
 }
 
-const toSummary = (t: TaskDocument, names: Names) => ({
+export const toSummary = (t: TaskDocument, names: Names) => ({
   id: String(t.id),
   boardId: String(t.boardId),
   title: t.title,

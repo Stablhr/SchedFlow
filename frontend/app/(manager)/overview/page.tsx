@@ -1,10 +1,243 @@
-export default function OverviewPage() {
+'use client';
+
+import {useState} from 'react';
+import Link from 'next/link';
+import {useQuery} from '@tanstack/react-query';
+import {Button, buttonVariants} from '@/components/ui/button';
+import {formatDue} from '@/components/boards/TaskCard';
+import {TaskFlags} from '@/components/tasks/TaskFlags';
+import {overviewApi} from '@/lib/api/overviewApi';
+import {reviewApi} from '@/lib/api/reviewApi';
+import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import {isOverdue, stalledDays} from '@/lib/tasks/flags';
+import {lastWeekRange, relativeTime} from '@/lib/tasks/time';
+import {excerpt} from '@/lib/tasks/text';
+import {formatAt} from '@/components/tasks/TaskHistory';
+
+const MAX_ATTENTION = 8;
+const LINK = 'text-sm font-medium text-primary hover:underline';
+
+function Counter({label, value, sub}: {label: string; value: number; sub?: string}) {
   return (
-    <div className="surface-card p-8">
+    <div className="surface-card p-5">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-1 text-3xl font-bold tracking-tight">{value}</p>
+      {sub && <p className="mt-1 text-sm text-muted-foreground">{sub}</p>}
+    </div>
+  );
+}
+
+export default function OverviewPage() {
+  const [range] = useState(() => lastWeekRange(new Date()));
+  const overview = useQuery({
+    queryKey: ['overview', range.from.toISOString()],
+    queryFn: () => overviewApi.get(range.from, range.to)
+  });
+  const reviews = useQuery({queryKey: ['reviews'], queryFn: reviewApi.list});
+
+  if (overview.isError) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-3xl font-bold tracking-tight">
+          Your team, in the flow.
+        </h1>
+        <div role="alert" className="surface-card space-y-3 p-6 text-sm">
+          <p className="text-destructive">
+            {getFriendlyErrorMessage(overview.error, 'Unable to load the overview.')}
+          </p>
+          <Button size="sm" onClick={() => overview.refetch()}>
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const data = overview.data;
+  const open = data?.openTasks ?? [];
+  const active = data?.members.filter(m => m.activeTaskCount > 0).length ?? 0;
+  const attention = open
+    .map(t => ({t, overdue: isOverdue(t), stalled: stalledDays(t) !== null}))
+    .filter(x => x.overdue || x.stalled)
+    .sort(
+      (a, b) =>
+        Number(b.overdue) - Number(a.overdue) ||
+        a.t.lastActivityAt.localeCompare(b.t.lastActivityAt)
+    );
+  const overdueCount = open.filter(t => isOverdue(t)).length;
+  const awaiting = open.filter(t => t.status === 'submitted').length;
+
+  const pending = [...(reviews.data ?? [])].sort((a, b) =>
+    b.submittedAt.localeCompare(a.submittedAt)
+  );
+  const latest = pending[0];
+  const others = pending.length - 1;
+
+  return (
+    <div className="space-y-6">
       <h1 className="text-3xl font-bold tracking-tight">
         Your team, in the flow.
       </h1>
-      <p className="mt-2 text-muted-foreground">Coming in step 5</p>
+
+      {overview.isLoading && (
+        <p className="text-sm text-muted-foreground">Loading...</p>
+      )}
+
+      {data && (
+        <>
+          <section
+            aria-label="Counters"
+            className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+          >
+            <Counter
+              label="Active tasks"
+              value={open.length}
+              sub={`${active} ${active === 1 ? 'member' : 'members'}`}
+            />
+            <Counter label="Verified last week" value={data.verifiedCount} />
+            <Counter label="Overdue tasks" value={overdueCount} />
+            <Counter label="Awaiting review" value={awaiting} />
+          </section>
+
+          <section
+            className="surface-card space-y-4 p-6"
+            aria-labelledby="attention-h"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="attention-h" className="text-xl font-semibold">
+                Needs your attention
+              </h2>
+              <Link href="/boards" className={LINK}>
+                View all on Boards
+              </Link>
+            </div>
+            {attention.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Nothing needs your attention.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {attention.slice(0, MAX_ATTENTION).map(({t}) => {
+                  const due = formatDue(t.dueDate);
+                  return (
+                    <li key={t.id} className="space-y-1 py-3 text-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/tasks/${t.id}`}
+                          className="font-semibold hover:underline"
+                        >
+                          {t.title}
+                        </Link>
+                        <TaskFlags task={t} />
+                      </div>
+                      <p className="text-muted-foreground">
+                        {t.assignee.name}
+                        {due && ` · Due ${due}`} · Updated{' '}
+                        {relativeTime(t.lastActivityAt)}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+
+      <section
+        className="surface-card space-y-4 p-6"
+        aria-labelledby="ready-h"
+      >
+        <h2 id="ready-h" className="text-xl font-semibold">
+          Ready to review
+        </h2>
+        {reviews.isError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {getFriendlyErrorMessage(reviews.error, 'Unable to load reviews.')}
+          </p>
+        ) : reviews.isLoading ? (
+          <p className="text-sm text-muted-foreground">Loading...</p>
+        ) : !latest ? (
+          <p className="text-sm text-muted-foreground">
+            Nothing to review right now.
+          </p>
+        ) : (
+          <div className="space-y-2 text-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="font-semibold">{latest.title}</h3>
+                <p className="text-muted-foreground">
+                  {latest.assigneeName} · Submitted {formatAt(latest.submittedAt)}
+                </p>
+              </div>
+              <Link
+                href={`/reviews/${latest.taskId}`}
+                aria-label={`Review submission: ${latest.title}`}
+                className={buttonVariants({size: 'sm'})}
+              >
+                Review submission
+              </Link>
+            </div>
+            <p className="whitespace-pre-wrap">{excerpt(latest.summary)}</p>
+            {latest.attachmentCount > 0 && (
+              <p className="text-muted-foreground">
+                {latest.attachmentNames[0]}
+                {latest.attachmentCount > 1 &&
+                  ` and ${latest.attachmentCount - 1} more`}
+              </p>
+            )}
+            {others > 0 && (
+              <Link href="/reviews" className={LINK}>
+                {others} {others === 1 ? 'other' : 'others'} waiting
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+
+      {data && (
+        <section
+          className="surface-card space-y-4 p-6"
+          aria-labelledby="pulse-h"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="pulse-h" className="text-xl font-semibold">
+              Team pulse
+            </h2>
+            <Link href="/team" className={LINK}>
+              View team
+            </Link>
+          </div>
+          {data.members.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No team members yet.{' '}
+              <Link href="/team" className={LINK}>
+                Invite someone
+              </Link>
+            </p>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {data.members.map(m => (
+                <li
+                  key={m.userId}
+                  className="rounded-2xl border border-border bg-card p-4 text-sm"
+                >
+                  <p className="font-semibold">{m.name}</p>
+                  <p>
+                    {m.activeTaskCount}{' '}
+                    {m.activeTaskCount === 1 ? 'active task' : 'active tasks'}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {m.lastActivityAt
+                      ? `Last update ${relativeTime(m.lastActivityAt)}`
+                      : 'No task activity yet'}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }
