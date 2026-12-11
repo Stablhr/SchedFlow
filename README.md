@@ -24,28 +24,39 @@
 
 ## 📋 What it's about
 
-Managers often lose track of who is on their team, what each person is working on, and how projects are going. SchedFlow is a management-side tool: team leaders and managers sign in, see their team members, organize work on boards, and check reports on progress.
+SchedFlow is a project management web app for small teams. A **manager** (team leader) assigns tasks with a clear definition of "done", **employees** do the work and submit evidence, and the manager reviews and **verifies** it.
 
-| Who | How they get in | What they can do |
+The goal is accountability without surveillance: the app records task activity only (status changes, checklist ticks, submissions). It never tracks screens, keystrokes, location or who is online. Reports count verified tasks only and never rank people.
+
+| Role | How they get in | What they can do |
 | --- | --- | --- |
-| **Manager / team leader** | Signs up at `/sign-up` and verifies their email | Opens their dashboard at `/dashboard` to manage their team |
+| **Manager** | Signs up at `/sign-up`, names a workspace and verifies their email | Creates boards and tasks, invites people, approves join requests, reviews submitted work, sees Overview, Team and Reports |
+| **Employee** | Signs up, then joins with the workspace's join code (approved by the manager) or an invite link | Sees only their own tasks, updates status and checklists, submits work, can add their own tasks |
 
-> **Status:** SchedFlow is in development. Sign-up, sign-in and account security work today. The management features below are planned.
+A task moves through: Not started, In progress, Blocked (with a reason), Submitted, Verified. The manager can send a submission back with a note. Tasks are flagged **Overdue** (past due date and not yet submitted) or **Stalled** (no activity for 72 hours).
 
 ## ✨ Features
 
-**Available now**
-- **Sign up with email verification:** new accounts confirm their email with a 6-digit code before they can sign in.
-- **Sign in and stay signed in:** sessions use secure, HTTP-only cookies that refresh automatically.
-- **Forgot and change password:** reset by emailed code, or change it from inside the account.
-- **Separate manager and employee areas:** each role is sent to its own pages, and protected pages redirect people who aren't allowed in.
-- **Clear error messages:** server errors are turned into plain messages the user can act on.
+**Accounts**
+- Sign up with a 6-digit email verification code, sign in with secure HTTP-only cookies that refresh automatically, forgot and change password.
+- Separate manager and employee areas; protected pages redirect people who aren't allowed in.
+- Join a workspace by join code (manager approves or declines) or by an emailed invite link. The manager can reset the join code and revoke invites.
 
-**Planned**
-- **Overview / Dashboard:** a summary of the team's work and progress at a glance.
-- **Team:** see who is on the team and manage team members.
-- **Boards:** organize the team's work into boards and track tasks.
-- **Reports:** view reports on team and project progress.
+**Manager pages**
+- **Overview:** counters and lists for the team's work at a glance, including overdue, stalled and blocked tasks.
+- **Boards:** create, rename and archive boards; assign tasks with due date, priority, checklist and an "attachment required" option; edit, reassign and archive tasks.
+- **Reviews:** list of submitted work; open a submission, view its files, then verify it or send it back with a note.
+- **Team:** see members and their workload, deactivate and reactivate members (their open tasks can be reassigned).
+- **Reports:** pick a week, see verified-task counters and a completions chart, and export the week to CSV.
+
+**Employee pages**
+- **My tasks:** your assigned tasks and boards, status changes, checklist ticks, and adding your own tasks.
+- **Submit work:** a summary plus optional files (stored privately on Cloudinary) for the manager to review.
+
+**General**
+- **Appearance:** System, Light or Dark, chosen from the toggle at the bottom of the sidebar (and the phone menu). The choice is saved in the browser.
+- **Works on phones:** the sidebar becomes a menu drawer on small screens.
+- **Clear error messages:** server errors are turned into plain messages the user can act on.
 
 ## 🧰 Skills and technologies
 
@@ -57,7 +68,8 @@ Managers often lose track of who is on their team, what each person is working o
 | **Security** | bcrypt password hashing, JWT access and refresh tokens with rotation, CSRF protection, Helmet security headers, CORS allow-list, rate limiting and input sanitization. |
 | **Validation** | Zod schemas check every request body before it reaches the business logic. |
 | **Email** | Nodemailer with HTML templates for verification and password reset codes. |
-| **Testing** | Jest and Supertest for API tests (refresh-token rotation). |
+| **Files** | Cloudinary for private task submission files (optional; without it only summary-only submissions work). |
+| **Testing** | Jest and Supertest for API tests; small `*.check.ts` self-check scripts for frontend logic. |
 | **Logging** | Pino structured logs. |
 | **Deployment** | Set up for Vercel; the frontend and backend deploy separately. |
 
@@ -75,12 +87,13 @@ These limits are on purpose:
 | Request size | JSON bodies up to 10 KB | Blocks oversized payloads |
 
 Known limitations:
-- The Overview, Team, Boards and Reports features are not built yet.
+- One manager per workspace, and an employee belongs to one workspace.
+- No email or push notifications for assignments or reviews.
 - Rate limiting can be turned off with `RATE_LIMIT_ENABLED=false` for local testing; keep it on in production.
 
 ## 🚀 Run it locally
 
-**You need:** Node.js 18 or newer, a MongoDB database (local or Atlas), and SMTP email credentials (for example Gmail, Resend or Mailtrap).
+**You need:** Node.js 18 or newer, a MongoDB database (local or Atlas), and SMTP email credentials (for example Gmail, Resend or Mailtrap). Cloudinary keys are optional.
 
 1. **Clone the repo**
 
@@ -109,10 +122,12 @@ Known limitations:
    | `JWT_SECRET`, `JWT_REFRESH_SECRET` | Two different generated secrets |
    | `MONGO_URI` | Your MongoDB connection string |
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Your email provider's SMTP settings |
+   | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Set all three or none. Needed for file attachments on submissions |
    | `COOKIE_SECURE`, `COOKIE_SAMESITE` | `false` and `strict` locally |
    | `CORS_ORIGINS` | `http://localhost:3000` |
    | `APP_URL` | Frontend URL used in invite email links; `http://localhost:3000` locally |
    | `RATE_LIMIT_ENABLED` | `false` while testing locally, `true` in production |
+   | `DEMO_PASSWORD` | Only for the demo seed below. At least 8 characters; it becomes the password of every demo account |
 
 3. **Start the backend:** runs at `http://localhost:5000`
 
@@ -131,12 +146,22 @@ Known limitations:
 
    The default `NEXT_PUBLIC_API_URL=http://localhost:5000/api` works for local development. Keep the `http://` or `https://` part, or every API call returns 404.
 
-5. **Run the tests**
+5. **Load demo data (optional)** from `backend/`:
+
+   ```bash
+   npm run seed:demo
+   ```
+
+   Creates the workspace "Northwind Studio" with manager `demo.manager@schedflow.test`, four employees (`demo.ana@`, `demo.ben@`, `demo.chloe@`, `demo.dev@schedflow.test`), two boards and 14 tasks in every status. Sign in with the password you set in `DEMO_PASSWORD`. If the demo data already exists it does nothing; run `npm run seed:demo -- --reset` to delete and recreate only the demo workspace and demo users.
+
+6. **Run the tests**
 
    ```bash
    cd backend
-   npm test
+   npx jest -i --runTestsByPath tests/*.test.ts
    ```
+
+   `npm test` also works, but when the repo is inside a OneDrive folder plain `jest` can miss some test files, so use the command above. Frontend logic self-checks run with Node, from `frontend/`, for example `node lib/tasks/flags.check.ts` (others: `lib/tasks/time.check.ts`, `lib/tasks/fileRules.check.ts`, `lib/reports/csv.check.ts`, `lib/auth/redirects.check.ts`).
 
 ### Scripts
 
@@ -145,6 +170,7 @@ Known limitations:
 | backend | `npm run dev` | Start the API with hot reload |
 | backend | `npm run build` / `npm start` | Compile TypeScript / run the compiled server |
 | backend | `npm run lint` / `npm test` | Lint / run Jest tests |
+| backend | `npm run seed:demo` | Load the demo workspace (needs `DEMO_PASSWORD`; add `-- --reset` to recreate) |
 | frontend | `npm run dev` | Start the Next.js dev server |
 | frontend | `npm run build` / `npm start` | Build / run the production app |
 | frontend | `npm run lint` | Lint |
@@ -158,52 +184,55 @@ SchedFlow/
 ├── frontend/                   # Next.js app
 │   ├── app/
 │   │   ├── (public)/           # Landing page
-│   │   ├── (auth)/             # Sign in, sign up, verify email, forgot/reset password
+│   │   ├── (auth)/             # Sign in, sign up, verify email, forgot/reset password, accept invite
+│   │   ├── (join)/             # Join a workspace by code
+│   │   ├── (manager)/          # Overview, boards, tasks, reviews, team, reports
+│   │   ├── (employee)/         # My tasks and submit work
 │   │   └── (user)/dashboard/   # Account page
-│   ├── components/ui/          # shadcn/ui components
-│   └── lib/                    # API client, auth hooks, providers
+│   ├── components/             # shadcn/ui and app components
+│   └── lib/                    # API client, hooks, providers, helpers and *.check.ts self-checks
 ├── backend/                    # Express API
 │   ├── api/
 │   │   ├── config/             # Database and environment config
 │   │   ├── routes/             # URL routes
 │   │   ├── controllers/        # Request handlers
-│   │   ├── services/           # Business logic (auth, email)
+│   │   ├── services/           # Business logic
 │   │   ├── repositories/       # Database access
 │   │   ├── models/             # Mongoose models
 │   │   ├── dtos/               # Zod validation schemas
 │   │   ├── middleware/         # Auth, rate limit, sanitize, errors
 │   │   └── templates/          # Email templates
+│   ├── scripts/                # Demo seed
 │   └── tests/                  # Jest + Supertest tests
-└── docs/                       # Extra setup notes
+└── docs/                       # Setup notes, design spec and step plans
 ```
 
 ### API routes
 
-All routes start with `/api/auth`.
+Auth routes live under `/api/auth` (register, verify, resend-verification, login, refresh, logout, me, csrf, password change, forgot/reset password). The rest of the API:
 
-| Method | Endpoint | What it does |
+| Area | Route prefix files | What it covers |
 | --- | --- | --- |
-| `POST` | `/register` | Create an account |
-| `POST` | `/verify` | Verify email with the code |
-| `POST` | `/resend-verification` | Send a new verification code |
-| `POST` | `/login` | Sign in (sets HTTP-only cookies) |
-| `POST` | `/refresh` | Get a new access token |
-| `POST` | `/logout` | Sign out and revoke the session |
-| `GET` | `/me` | Get the signed-in user |
-| `GET` | `/csrf` | Get a CSRF token |
-| `PUT` | `/password` | Change password while signed in |
-| `POST` | `/forgot-password` | Email a password reset code |
-| `POST` | `/verify-reset-code` | Check a reset code |
-| `POST` | `/resend-reset-code` | Send a new reset code |
-| `POST` | `/reset-password` | Set a new password with the code |
+| Workspace | `workspace.routes.ts` | Join code, join requests (approve / decline) |
+| Join | `join.routes.ts` | Employee asks to join, cancels or leaves |
+| Invites | `invite.routes.ts` | Create, list, revoke, look up and accept invites |
+| Members | `member.routes.ts` | Member list, team view, deactivate / reactivate |
+| Boards | `board.routes.ts` | List, create, update, archive |
+| Tasks | `task.routes.ts` | Create, list, edit, reassign, review, archive |
+| My work | `my.routes.ts` | Employee's own boards and tasks, status, checklist, uploads and submissions |
+| Reviews | `review.routes.ts`, `submission.routes.ts` | Pending reviews and private attachment links |
+| Overview / Reports | `overview.routes.ts`, `report.routes.ts` | Dashboard data and weekly report |
+
+See `backend/api/routes/` for the exact paths.
 
 ### Deployment
 
-The backend includes a `vercel.json` and can be deployed on its own. In production, set every backend variable in the hosting dashboard, with `COOKIE_SECURE=true`, `COOKIE_SAMESITE=none`, `RATE_LIMIT_ENABLED=true` `CORS_ORIGINS` and `APP_URL` set to the frontend URL. Don't use `*` for `CORS_ORIGINS`; it doesn't work with cookies.
+The frontend and backend deploy separately. The backend includes a `vercel.json`. Set `NEXT_PUBLIC_API_URL` (with `https://`) on the frontend. In production, set every backend variable from `backend/.env.example` in the hosting dashboard (leave `DEMO_PASSWORD` unset), with `COOKIE_SECURE=true`, `COOKIE_SAMESITE=none`, `RATE_LIMIT_ENABLED=true`, `CORS_ORIGINS` and `APP_URL` set to the frontend URL. Don't use `*` for `CORS_ORIGINS`; it doesn't work with cookies.
 
 ### Security notes
 
 - Never commit `.env` files; only `.env.example` belongs in the repo.
+- The demo accounts use fake `.test` addresses and the password you choose; don't seed demo data into a real production database.
 
 ### Commit convention
 

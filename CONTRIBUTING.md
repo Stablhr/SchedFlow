@@ -1,4 +1,4 @@
-# Contributing to Express Next Auth Kit
+# Contributing to SchedFlow
 
 Thank you for your interest in contributing! This document explains how to get involved.
 
@@ -25,8 +25,8 @@ This project follows a standard code of conduct. Be respectful, constructive, an
 2. **Clone** your fork locally:
 
    ```bash
-   git clone https://github.com/<your-username>/express-next-auth-kit.git
-   cd express-next-auth-kit
+   git clone https://github.com/<your-username>/SchedFlow.git
+   cd SchedFlow
    ```
 
 3. Create a feature branch (see [Branching & Commits](#branching--commits)).
