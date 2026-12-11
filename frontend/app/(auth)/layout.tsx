@@ -31,22 +31,33 @@ const AuthShell = ({children}: AuthLayoutProps) => {
         <Image
           src="/assets/auth_img2.JPG"
           loading="eager"
-          alt="App background image"
+          alt=""
           className="absolute inset-0 w-full h-full object-cover"
           width={800}
           height={1200}
         />
         <div className="absolute inset-0 bg-primary/78" />
-        <div className="relative z-10 flex flex-col justify-end p-12 text-primary-foreground">
-          <h1 className="text-4xl font-bold mb-3">APP name</h1>
-          <p className="text-lg opacity-90">
-            App description goes here. This is a sample description to fill the space and give an idea of how the layout looks with text content.
-          </p>
+        <div className="relative z-10 flex flex-col justify-between p-12 text-primary-foreground">
+          <span className="text-2xl font-bold tracking-tight">SchedFlow</span>
+          <div>
+            <h1 className="mb-6 text-4xl font-bold">Less chasing. More clarity.</h1>
+            <div className="max-w-sm rounded-xl border border-primary-foreground/25 bg-primary-foreground/10 p-5">
+              <h2 className="font-semibold">Accountability without surveillance</h2>
+              <p className="mt-1 text-sm opacity-90">
+                SchedFlow tracks task activity, not online presence.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
       <div className="flex w-full lg:w-1/2 items-center justify-center p-6 sm:p-12 bg-background">
-        <div className="w-full max-w-md">{children}</div>
+        <div className="w-full max-w-md">
+          <p className="mb-8 text-xl font-bold tracking-tight text-foreground lg:hidden">
+            SchedFlow
+          </p>
+          {children}
+        </div>
       </div>
     </div>
   );

@@ -19,10 +19,12 @@ const geistMono = Geist_Mono({
   subsets: ['latin']
 });
 
+const description = 'Assign work, track progress and review submissions in one calm place.';
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://express-next-auth-kit.vercel.app'),
-  title: 'App name',
-  description: 'App name description',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  title: {default: 'SchedFlow', template: '%s · SchedFlow'},
+  description,
   icons: {
     icon: [
       {url: '/assets/logo.png', type: 'image/png', sizes: '32x32'},
@@ -31,18 +33,10 @@ export const metadata: Metadata = {
     apple: '/assets/logo.png'
   },
   openGraph: {
-    title: 'App name',
-    description: 'App name description',
-    url: 'https://express-next-auth-kit.vercel.app/',
+    title: 'SchedFlow',
+    description,
     type: 'website',
-    images: [
-      {
-        url: '/assets/logo.png',
-        width: 1200,
-        height: 630,
-        alt: 'App name Preview'
-      }
-    ]
+    images: [{url: '/assets/logo.png', width: 1200, height: 630, alt: 'SchedFlow'}]
   }
 };
 

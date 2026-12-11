@@ -55,6 +55,9 @@ function SignIn() {
         <p className="text-muted-foreground">
           Sign in to your account to continue
         </p>
+        <p className="text-sm text-muted-foreground">
+          Your account determines your role and access.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
