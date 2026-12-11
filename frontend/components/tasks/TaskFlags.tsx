@@ -18,12 +18,12 @@ export function TaskFlags({task}: {task: FlagTask}) {
   return (
     <>
       {!task.archivedAt && isOverdue(task) && (
-        <span className={`${PILL} bg-destructive/10 font-medium text-destructive`}>
+        <span className={`${PILL} bg-destructive/10 font-medium text-destructive dark:bg-destructive/20`}>
           Overdue
         </span>
       )}
       {task.assignee?.needsReassigning && (
-        <span className={`${PILL} bg-destructive/10 font-medium text-destructive`}>
+        <span className={`${PILL} bg-destructive/10 font-medium text-destructive dark:bg-destructive/20`}>
           Needs reassigning
         </span>
       )}
@@ -36,7 +36,7 @@ export function TaskFlags({task}: {task: FlagTask}) {
         <span className={`${PILL} bg-muted`}>Awaiting review</span>
       )}
       {task.status === 'verified' && (
-        <span className={`${PILL} bg-primary/10 font-medium text-primary`}>
+        <span className={`${PILL} bg-primary/10 font-medium text-primary dark:bg-primary/25 dark:text-blue-300`}>
           Verified
         </span>
       )}

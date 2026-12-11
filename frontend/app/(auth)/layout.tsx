@@ -6,6 +6,7 @@ import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {getHomePath, safeNextPath} from '@/lib/auth/redirects';
 import Loading from '../loading';
+import ThemeToggle from '@/components/app/ThemeToggle';
 
 interface AuthLayoutProps {
   children: React.ReactNode;
@@ -53,6 +54,9 @@ const AuthShell = ({children}: AuthLayoutProps) => {
 
       <div className="flex w-full lg:w-1/2 items-center justify-center p-6 sm:p-12 bg-background">
         <div className="w-full max-w-md">
+          <div className="mb-6 flex justify-end">
+            <ThemeToggle className="border-input bg-card text-foreground focus-visible:ring-ring" />
+          </div>
           <p className="mb-8 text-xl font-bold tracking-tight text-foreground lg:hidden">
             SchedFlow
           </p>

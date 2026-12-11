@@ -160,12 +160,12 @@ export default function DashboardLayout({
               <Icon
                 size={22}
                 className={`transition-colors duration-200 ${
-                  active ? 'text-white' : 'text-gray-500'
+                  active ? 'text-white' : 'text-sidebar-muted-foreground'
                 }`}
               />
               <span
                 className={`text-[10px] font-bold leading-none transition-colors duration-200 ${
-                  active ? 'text-white' : 'text-gray-500'
+                  active ? 'text-white' : 'text-sidebar-muted-foreground'
                 }`}
               >
                 {label}
