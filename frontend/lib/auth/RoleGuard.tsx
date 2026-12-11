@@ -30,7 +30,8 @@ export default function RoleGuard({
   const isSignedOut = isError && isAuthError(error);
   const noWs = user?.type === 'user' && user.workspace === null;
   const isBlocked = noWs && user.role === 'manager';
-  const needsJoin = noWs && user.role === 'employee';
+  // Account pages (allow="user") stay open to a workspace-less employee.
+  const needsJoin = noWs && user.role === 'employee' && allow !== 'user';
   const isAllowed =
     user?.type === 'user' && (allow === 'user' || user.role === allow);
 

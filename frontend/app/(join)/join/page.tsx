@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useState} from 'react';
+import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {Button} from '@/components/ui/button';
@@ -13,6 +14,16 @@ import {getHomePath} from '@/lib/auth/redirects';
 import {meQueryKey, useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
 import Loading from '@/app/loading';
+
+// Mounts empty, then fills, so screen readers announce the first message too.
+function LiveText({text}: {text: string}) {
+  const [shown, setShown] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setShown(text), 50);
+    return () => clearTimeout(t);
+  }, [text]);
+  return <p aria-live="polite">{shown}</p>;
+}
 
 export default function JoinPage() {
   const router = useRouter();
@@ -95,6 +106,10 @@ export default function JoinPage() {
   if (!isEmployee || hasWorkspace || !status.data) return <Loading />;
 
   const error = send.error ?? cancel.error;
+  // Region exists empty first; filling it afterwards makes the first message announce.
+  const pendingText = pending
+    ? `Request sent to ${status.data.request?.workspaceName}. Waiting for your leader to approve.`
+    : '';
 
   return (
     <div className="space-y-6">
@@ -109,12 +124,10 @@ export default function JoinPage() {
         )}
       </div>
 
+      <LiveText text={pendingText} />
+
       {pending ? (
-        <div className="space-y-4" aria-live="polite">
-          <p>
-            Request sent to {status.data.request?.workspaceName}. Waiting for
-            your leader to approve.
-          </p>
+        <div className="space-y-4">
           <Button
             variant="outline"
             onClick={() => cancel.mutate()}
@@ -164,14 +177,22 @@ export default function JoinPage() {
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={() => logout.mutate()}
-        disabled={logout.isPending}
-        className="text-sm font-semibold text-primary hover:underline"
-      >
-        Sign out
-      </button>
+      <div className="flex gap-4">
+        <Link
+          href="/dashboard"
+          className="text-sm font-semibold text-primary hover:underline"
+        >
+          Account settings
+        </Link>
+        <button
+          type="button"
+          onClick={() => logout.mutate()}
+          disabled={logout.isPending}
+          className="text-sm font-semibold text-primary hover:underline"
+        >
+          Sign out
+        </button>
+      </div>
     </div>
   );
 }

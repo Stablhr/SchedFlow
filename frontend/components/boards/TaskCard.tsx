@@ -45,7 +45,7 @@ export function TaskCard({task}: {task: TaskSummary}) {
         </span>
         <TaskFlags task={task} />
       </div>
-      <p className="font-medium">{task.title}</p>
+      <p className="break-words font-medium">{task.title}</p>
       {task.progress.total > 0 && (
         <p className="text-xs text-muted-foreground">
           {task.progress.done}/{task.progress.total}

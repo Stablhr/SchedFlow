@@ -69,7 +69,7 @@ export default function DashboardLayout({
         <div className="flex items-center justify-center py-6 px-4 border-b border-sidebar-border">
           <Image
             src="/assets/logo.png"
-            alt="App logo"
+            alt="SchedFlow"
             width={130}
             height={130}
             className="object-contain drop-shadow-lg"
@@ -160,12 +160,12 @@ export default function DashboardLayout({
               <Icon
                 size={22}
                 className={`transition-colors duration-200 ${
-                  active ? 'text-white' : 'text-gray-500'
+                  active ? 'text-white' : 'text-sidebar-muted-foreground'
                 }`}
               />
               <span
                 className={`text-[10px] font-bold leading-none transition-colors duration-200 ${
-                  active ? 'text-white' : 'text-gray-500'
+                  active ? 'text-white' : 'text-sidebar-muted-foreground'
                 }`}
               >
                 {label}

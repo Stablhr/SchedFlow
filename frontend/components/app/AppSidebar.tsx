@@ -10,6 +10,7 @@ import {LogOut} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {meQueryKey, useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
+import ThemeToggle from '@/components/app/ThemeToggle';
 
 const links = {
   manager: [
@@ -21,7 +22,16 @@ const links = {
   employee: [{href: '/my-tasks', label: 'My tasks'}]
 };
 
-export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
+export type AppRole = 'manager' | 'employee';
+
+// Shared by the desktop sidebar and the phone drawer; the parent supplies the flex-col frame.
+export function SidebarContent({
+  role,
+  onNavigate
+}: {
+  role: AppRole;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const {data} = useMeQuery();
   const logout = useLogout();
@@ -42,7 +52,7 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
   });
 
   return (
-    <aside className="flex rounded-3xl shadow-[0_8px_30px_rgb(15_23_42/0.08)] w-64 shrink-0 flex-col gap-6 bg-sidebar p-6 text-sidebar-foreground">
+    <>
       <div>
         <p className="text-xl font-bold">SchedFlow</p>
         <p className="text-sm text-sidebar-muted-foreground">
@@ -60,6 +70,7 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
             <Link
               key={l.href}
               href={l.href}
+              onClick={onNavigate}
               aria-current={active ? 'page' : undefined}
               className={`rounded-full px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${
                 active
@@ -73,6 +84,7 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
         })}
         <Link
           href="/dashboard"
+          onClick={onNavigate}
           className="rounded-full px-4 py-2 text-sm font-medium text-sidebar-muted-foreground outline-none hover:bg-white/10 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           Account
@@ -80,6 +92,7 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
       </nav>
 
       <div className="mt-auto space-y-3">
+        <ThemeToggle className="border-sidebar-foreground/40 bg-sidebar text-sidebar-foreground focus-visible:ring-sidebar-ring" />
         <p className="text-xs text-sidebar-muted-foreground">
           Clarity, not surveillance. Only task updates are tracked. No
           screenshots or keystrokes.
@@ -143,6 +156,14 @@ export default function AppSidebar({role}: {role: 'manager' | 'employee'}) {
           Sign out
         </Button>
       </div>
+    </>
+  );
+}
+
+export default function AppSidebar({role}: {role: AppRole}) {
+  return (
+    <aside className="hidden w-64 shrink-0 flex-col gap-6 rounded-3xl bg-sidebar p-6 text-sidebar-foreground shadow-[0_8px_30px_rgb(15_23_42/0.08)] lg:flex">
+      <SidebarContent role={role} />
     </aside>
   );
 }
