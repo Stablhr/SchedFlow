@@ -15,7 +15,7 @@ export type TaskSummary = {
   priority: TaskPriority;
   status: TaskStatus;
   dueDate: string | null; // 'YYYY-MM-DD'
-  assignee: {id: string; name: string};
+  assignee: {id: string; name: string; needsReassigning: boolean};
   progress: {done: number; total: number};
   selfAdded: boolean;
   lastActivityAt: string;

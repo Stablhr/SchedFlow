@@ -42,3 +42,14 @@ export function stalledDays(
   const ms = now - new Date(task.lastActivityAt).getTime();
   return ms > 3 * DAY ? Math.floor(ms / DAY) : null;
 }
+
+// Needs your attention: overdue, then needs reassigning, then stalled (oldest activity first).
+export function attentionRank(
+  t: {dueDate: string | null; status: string; assignee: {needsReassigning: boolean}; lastActivityAt: string},
+  now = Date.now(),
+  today = localToday()
+): number | null {
+  if (isOverdue(t, today)) return 0;
+  if (t.assignee.needsReassigning) return 1;
+  return stalledDays(t, now) !== null ? 2 : null;
+}

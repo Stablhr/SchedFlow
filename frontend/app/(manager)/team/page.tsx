@@ -6,6 +6,7 @@ import {Copy, UserPlus} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
+import {MemberTable} from '@/components/team/MemberTable';
 import {inviteApi} from '@/lib/api/inviteApi';
 import {workspaceApi} from '@/lib/api/workspaceApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
@@ -125,6 +126,8 @@ export default function TeamPage() {
       <h1 className="text-3xl font-bold tracking-tight">
         A team view, not a check-in.
       </h1>
+
+      <MemberTable />
 
       <section className="surface-card space-y-4 p-6" aria-labelledby="invite-h">
         <h2 id="invite-h" className="text-xl font-semibold">

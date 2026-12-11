@@ -6,6 +6,7 @@ type FlagTask = {
   lastActivityAt?: string;
   selfAdded?: boolean;
   archivedAt?: string | null;
+  assignee?: {needsReassigning: boolean};
 };
 
 const PILL = 'rounded-full px-2 py-0.5 text-xs';
@@ -19,6 +20,11 @@ export function TaskFlags({task}: {task: FlagTask}) {
       {!task.archivedAt && isOverdue(task) && (
         <span className={`${PILL} bg-destructive/10 font-medium text-destructive`}>
           Overdue
+        </span>
+      )}
+      {task.assignee?.needsReassigning && (
+        <span className={`${PILL} bg-destructive/10 font-medium text-destructive`}>
+          Needs reassigning
         </span>
       )}
       {stalled !== null && (
