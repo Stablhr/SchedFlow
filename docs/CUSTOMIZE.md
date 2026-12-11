@@ -71,23 +71,7 @@ NODE_ENV (optional): development
 
 ---
 
-## 3. Admin Account (seeded with npm run seed:admin)
-
-SEED_ADMIN_EMAIL: ___________
-  → e.g admin@example.com
-
-SEED_ADMIN_PASSWORD: ___________
-  → e.g admin123
-
-SEED_ADMIN_FIRST_NAME (optional): Admin
-  → default: Admin
-
-SEED_ADMIN_LAST_NAME (optional): Test
-  → default: Test
-
----
-
-## 4. Frontend Environment (frontend/.env)
+## 3. Frontend Environment (frontend/.env)
 
 NEXT_PUBLIC_API_URL: http://localhost:5000/api
   → local default: http://localhost:5000/api
@@ -95,14 +79,14 @@ NEXT_PUBLIC_API_URL: http://localhost:5000/api
 
 ---
 
-## 5. Branding (optional)
+## 4. Branding (optional)
 
 All colors below have working defaults. Only fill these in if you want to customize.
 
 
 ---
 
-## 6. Email Templates (optional)
+## 5. Email Templates (optional)
 
 All email templates have working defaults. Only fill these in if you want to customize.
 
@@ -120,7 +104,7 @@ Reset password email body (optional): ___________
 
 ---
 
-## 7. CORS & Deployment (optional)
+## 6. CORS & Deployment (optional)
 
 Only fill these when you are ready to deploy.
 
@@ -143,5 +127,4 @@ When a user asks for help customizing this boilerplate:
 5. If the user provided a project name and description, update the SEO metadata in frontend/app/layout.tsx (title, description, openGraph, twitter)
 6. After all updates, tell the user to:
    - Restart both dev servers
-   - Run npm run seed:admin in /backend
    - Test login at http://localhost:3000

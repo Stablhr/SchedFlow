@@ -28,7 +28,6 @@ Managers often lose track of who is on their team, what each person is working o
 
 | Who | How they get in | What they can do |
 | --- | --- | --- |
-| **Admin** | Account created with the seed script | Opens the admin dashboard at `/admin/dashboard` |
 | **Manager / team leader** | Signs up at `/sign-up` and verifies their email | Opens their dashboard at `/dashboard` to manage their team |
 
 > **Status:** SchedFlow is in development. Sign-up, sign-in and account security work today. The management features below are planned.
@@ -39,7 +38,7 @@ Managers often lose track of who is on their team, what each person is working o
 - **Sign up with email verification:** new accounts confirm their email with a 6-digit code before they can sign in.
 - **Sign in and stay signed in:** sessions use secure, HTTP-only cookies that refresh automatically.
 - **Forgot and change password:** reset by emailed code, or change it from inside the account.
-- **Separate admin and user areas:** each role is sent to its own dashboard, and protected pages redirect people who aren't allowed in.
+- **Separate manager and employee areas:** each role is sent to its own pages, and protected pages redirect people who aren't allowed in.
 - **Clear error messages:** server errors are turned into plain messages the user can act on.
 
 **Planned**
@@ -54,7 +53,7 @@ Managers often lose track of who is on their team, what each person is working o
 | --- | --- |
 | **Frontend** | Next.js 16 (App Router) and React 19 for pages and routing; Tailwind CSS 4 and shadcn/ui for accessible, consistent components; TanStack Query 5 for loading and caching server data; Axios with interceptors that refresh the session automatically. |
 | **Backend** | Express 4 REST API in TypeScript, with a layered structure (routes → controllers → services → repositories) so features stay easy to add. |
-| **Database** | MongoDB with Mongoose 8. Users and admins share one base schema. |
+| **Database** | MongoDB with Mongoose 8. |
 | **Security** | bcrypt password hashing, JWT access and refresh tokens with rotation, CSRF protection, Helmet security headers, CORS allow-list, rate limiting and input sanitization. |
 | **Validation** | Zod schemas check every request body before it reaches the business logic. |
 | **Email** | Nodemailer with HTML templates for verification and password reset codes. |
@@ -113,24 +112,15 @@ Known limitations:
    | `COOKIE_SECURE`, `COOKIE_SAMESITE` | `false` and `strict` locally |
    | `CORS_ORIGINS` | `http://localhost:3000` |
    | `APP_URL` | Frontend URL used in invite email links; `http://localhost:3000` locally |
-   | `SEED_ADMIN_*` | Email, password and name for the first admin |
    | `RATE_LIMIT_ENABLED` | `false` while testing locally, `true` in production |
 
-3. **Create the admin account** (safe to run again; it skips if the admin exists)
-
-   ```bash
-   npm run seed:admin
-   ```
-
-   Change the seeded password after the first sign-in.
-
-4. **Start the backend:** runs at `http://localhost:5000`
+3. **Start the backend:** runs at `http://localhost:5000`
 
    ```bash
    npm run dev
    ```
 
-5. **Set up and start the frontend** in a second terminal: runs at `http://localhost:3000`
+4. **Set up and start the frontend** in a second terminal: runs at `http://localhost:3000`
 
    ```bash
    cd frontend
@@ -141,7 +131,7 @@ Known limitations:
 
    The default `NEXT_PUBLIC_API_URL=http://localhost:5000/api` works for local development. Keep the `http://` or `https://` part, or every API call returns 404.
 
-6. **Run the tests**
+5. **Run the tests**
 
    ```bash
    cd backend
@@ -154,7 +144,6 @@ Known limitations:
 | --- | --- | --- |
 | backend | `npm run dev` | Start the API with hot reload |
 | backend | `npm run build` / `npm start` | Compile TypeScript / run the compiled server |
-| backend | `npm run seed:admin` | Create the admin account |
 | backend | `npm run lint` / `npm test` | Lint / run Jest tests |
 | frontend | `npm run dev` | Start the Next.js dev server |
 | frontend | `npm run build` / `npm start` | Build / run the production app |
@@ -170,8 +159,7 @@ SchedFlow/
 │   ├── app/
 │   │   ├── (public)/           # Landing page
 │   │   ├── (auth)/             # Sign in, sign up, verify email, forgot/reset password
-│   │   ├── (user)/dashboard/   # Manager dashboard
-│   │   └── (admin)/admin/      # Admin dashboard (admins only)
+│   │   └── (user)/dashboard/   # Account page
 │   ├── components/ui/          # shadcn/ui components
 │   └── lib/                    # API client, auth hooks, providers
 ├── backend/                    # Express API
@@ -185,7 +173,6 @@ SchedFlow/
 │   │   ├── dtos/               # Zod validation schemas
 │   │   ├── middleware/         # Auth, rate limit, sanitize, errors
 │   │   └── templates/          # Email templates
-│   ├── scripts/seed-admin.ts   # Admin seed script
 │   └── tests/                  # Jest + Supertest tests
 └── docs/                       # Extra setup notes
 ```
@@ -217,7 +204,6 @@ The backend includes a `vercel.json` and can be deployed on its own. In producti
 ### Security notes
 
 - Never commit `.env` files; only `.env.example` belongs in the repo.
-- Change the seeded admin password after first sign-in.
 
 ### Commit convention
 

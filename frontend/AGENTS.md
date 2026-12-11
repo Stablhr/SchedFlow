@@ -19,7 +19,6 @@ npm run lint         # ESLint
 ```
 app/(auth)/         # Public auth pages (sign-in, sign-up, forgot/reset password, verify email)
 app/(user)/         # User dashboard — /dashboard (parallel routes: @profile, @settings)
-app/(admin)/        # Admin dashboard — /admin/dashboard (parallel routes: @profile, @settings)
 app/(public)/       # Public landing page
 lib/api/            # Axios HTTP client, auth API calls, error handling
 lib/hooks/          # React Query hooks (useMeQuery, useLogout)
@@ -54,12 +53,11 @@ The `getFriendlyErrorMessage()` function maps error codes to user-friendly messa
 
 - `(auth)` — No auth required. Pages here are public.
 - `(user)` — Requires authenticated user. Redirects to sign-in if not logged in.
-- `(admin)` — Requires admin role. Redirects to user dashboard if not admin.
 - `(public)` — No auth required. Landing/marketing pages.
 
 ## Dashboard Layouts
 
-Both user and admin dashboards use **parallel routes** (`@profile`, `@settings`) with a sidebar + mobile bottom nav. Tab state is managed via `?tab=` search params.
+The user dashboard uses **parallel routes** (`@profile`, `@settings`) with a sidebar + mobile bottom nav. Tab state is managed via `?tab=` search params.
 
 To add a new tab:
 1. Create `@tabname/page.tsx` in the dashboard folder

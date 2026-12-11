@@ -19,24 +19,22 @@ type LoginResponse = {
   user: {
     id: string;
     email: string;
-    type: 'admin' | 'user';
+    type: 'user';
     role?: 'manager' | 'employee';
   };
 };
 type LogoutResponse = {message: string};
 
 export type MeResponse = {
-  user:
-    | {id: string; type: 'admin'}
-    | {
-        id: string;
-        type: 'user';
-        role: 'manager' | 'employee';
-        firstName: string;
-        lastName: string;
-        email: string;
-        workspace: {id: string; name: string} | null;
-      };
+  user: {
+    id: string;
+    type: 'user';
+    role: 'manager' | 'employee';
+    firstName: string;
+    lastName: string;
+    email: string;
+    workspace: {id: string; name: string} | null;
+  };
 };
 
 export async function registerCustomer(data: RegisterRequest) {

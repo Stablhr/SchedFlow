@@ -4,7 +4,7 @@ export const refreshSessionRepository = {
   create: (data: {
     jti: string;
     userId: string;
-    type: 'user' | 'admin';
+    type: 'user';
     familyId: string;
     expiresAt: Date;
     userAgent?: string | null;

@@ -11,7 +11,7 @@ const FEATURES = [
   },
   {
     title: 'Role-based Access',
-    description: 'Separate User and Admin dashboards with protected routes and auth guards.'
+    description: 'Separate manager and employee pages with protected routes and auth guards.'
   },
   {
     title: 'Email Service',
@@ -45,7 +45,6 @@ const STACK = [
 const STRUCTURE = [
   { path: 'frontend/app/(auth)/', desc: 'Sign in, sign up, forgot password, verify email' },
   { path: 'frontend/app/(user)/', desc: 'User dashboard with profile and settings' },
-  { path: 'frontend/app/(admin)/', desc: 'Admin dashboard with overview and settings' },
   { path: 'frontend/lib/api/', desc: 'Centralized API client with interceptors' },
   { path: 'backend/api/services/', desc: 'Business logic layer' },
   { path: 'backend/api/repositories/', desc: 'Data access layer (Mongoose)' },
@@ -185,7 +184,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight">Ready to start?</h2>
           <p className="mt-4 text-gray-500">
-            Clone the repo, fill in your env variables, seed an admin, and you&apos;re
+            Clone the repo, fill in your env variables, and you&apos;re
             running in under 5 minutes.
           </p>
           <div className="mt-8 flex justify-center gap-4">

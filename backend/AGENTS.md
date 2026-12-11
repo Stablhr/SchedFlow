@@ -11,7 +11,6 @@ cd backend
 npm run dev          # Start dev server (port 5000)
 npm run build        # Compile TypeScript
 npm run start        # Start production server
-npm run seed:admin   # Seed admin account
 npm run lint         # ESLint
 npm test             # Jest (no test suite included)
 ```
@@ -22,15 +21,14 @@ npm test             # Jest (no test suite included)
 api/config/          # DB connection (db.ts) and env validation (env.ts)
 api/controllers/     # Route handlers (thin — delegate to services)
 api/services/        # Business logic (auth, email)
-api/repositories/    # Data access layer (user, admin)
+api/repositories/    # Data access layer
 api/middleware/       # Auth, validation, rate limiting, sanitize (NoSQL injection prevention), error handler
-api/models/          # Mongoose models (Admin.model.ts, User.model.ts) extending BaseUser schema
+api/models/          # Mongoose models (User.model.ts extends the BaseUser schema)
 api/routes/          # Express router definitions
 api/templates/       # HTML email templates
 api/dtos/            # Zod validation schemas
 api/utils/           # ApiError class
 api/logging/         # Pino logger configuration
-scripts/             # Seed scripts (seed-admin.ts)
 ```
 
 ## Code Style

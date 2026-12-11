@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Full-stack auth boilerplate — Next.js 16 frontend + Express.js backend with JWT authentication, role-based access (User/Admin), email verification, and password reset.
+Full-stack auth boilerplate — Next.js 16 frontend + Express.js backend with JWT authentication, role-based access (manager/employee), email verification, and password reset.
 
 ## Stack
 

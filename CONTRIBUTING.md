@@ -48,7 +48,6 @@ See the [README](./README.md) for full setup instructions. Quick summary:
 cd backend
 npm install
 cp .env.example .env   # fill in your values
-npm run seed:admin     # optional
 npm run dev            # http://localhost:5000
 ```
 

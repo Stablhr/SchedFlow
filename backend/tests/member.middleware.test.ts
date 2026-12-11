@@ -3,7 +3,6 @@ import {loadMember, requireRole} from '../api/middleware/member';
 import {authService} from '../api/services/auth.service';
 import {userRepository} from '../api/repositories/user.repository';
 import {workspaceRepository} from '../api/repositories/workspace.repository';
-import {adminRepository} from '../api/repositories/admin.repository';
 
 jest.mock('../api/repositories/user.repository', () => ({
   userRepository: {findById: jest.fn(), findByEmail: jest.fn()}
@@ -11,16 +10,12 @@ jest.mock('../api/repositories/user.repository', () => ({
 jest.mock('../api/repositories/workspace.repository', () => ({
   workspaceRepository: {findById: jest.fn()}
 }));
-jest.mock('../api/repositories/admin.repository', () => ({
-  adminRepository: {findByEmailOrUsername: jest.fn()}
-}));
 jest.mock('../api/services/email.service', () => ({
   emailService: {sendEmail: jest.fn()}
 }));
 
 const users = jest.mocked(userRepository);
 const workspaces = jest.mocked(workspaceRepository);
-const admins = jest.mocked(adminRepository);
 
 const run = async (req: any) => {
   const next = jest.fn();
@@ -41,7 +36,7 @@ it('sets req.member for an active user', async () => {
   expect(req.member).toEqual({userId: 'u1', role: 'employee', workspaceId: 'w1'});
 });
 
-it('rejects admin tokens with 403 FORBIDDEN', async () => {
+it('rejects non-user tokens (e.g. old admin tokens) with 403 FORBIDDEN', async () => {
   const next = await run({auth: {userId: 'a1', type: 'admin'}});
   expect(next).toHaveBeenCalledWith(expect.objectContaining({statusCode: 403, code: 'FORBIDDEN'}));
 });
@@ -79,7 +74,6 @@ it('requireRole("manager") lets a manager through', () => {
 it('login rejects a deactivated user with 403 ACCOUNT_DEACTIVATED even with the right password', async () => {
   const passwordHash = await bcrypt.hash('Passw0rd!', 4);
   users.findByEmail.mockResolvedValue(dbUser({isVerified: true, passwordHash, status: 'deactivated'}));
-  admins.findByEmailOrUsername.mockResolvedValue(null);
   await expect(authService.login('a@b.co', 'Passw0rd!')).rejects.toMatchObject({
     statusCode: 403,
     code: 'ACCOUNT_DEACTIVATED'

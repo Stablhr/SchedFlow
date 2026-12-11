@@ -5,7 +5,6 @@ import {randomUUID} from 'crypto';
 import {env} from '../config/env';
 import {userRepository} from '../repositories/user.repository';
 import {workspaceRepository} from '../repositories/workspace.repository';
-import {adminRepository} from '../repositories/admin.repository';
 import {refreshSessionRepository} from '../repositories/refreshSession.repository';
 import {ApiError} from '../utils/error';
 import {emailService} from './email.service';
@@ -29,7 +28,7 @@ const ROTATION_GRACE_MS = 60 * 1000;
 
 type RefreshTokenPayload = {
   userId: string;
-  type: 'user' | 'admin';
+  type: 'user';
   jti?: string;
   fid?: string;
 };
@@ -39,7 +38,7 @@ type SessionMeta = {
   userAgent?: string | null;
 };
 
-function signAccessToken(userId: string, type: 'user' | 'admin') {
+function signAccessToken(userId: string, type: 'user') {
   return jwt.sign({userId, type}, env.JWT_SECRET, {
     expiresIn: ACCESS_TOKEN_TTL
   });
@@ -47,7 +46,7 @@ function signAccessToken(userId: string, type: 'user' | 'admin') {
 
 function signRefreshToken(
   userId: string,
-  type: 'user' | 'admin',
+  type: 'user',
   jti: string,
   familyId: string
 ) {
@@ -58,7 +57,7 @@ function signRefreshToken(
 
 async function createSessionAndIssueTokens(
   account: {id: string},
-  type: 'user' | 'admin',
+  type: 'user',
   opts: {familyId?: string; meta?: SessionMeta} = {}
 ) {
   const jti = randomUUID();
@@ -301,12 +300,10 @@ export const authService = {
 
   async changePassword(
     userId: string,
-    type: 'user' | 'admin',
     currentPassword: string,
     newPassword: string
   ) {
-    const repository = type === 'user' ? userRepository : adminRepository;
-    const account = await repository.findById(userId);
+    const account = await userRepository.findById(userId);
 
     if (!account) {
       throw new ApiError(404, ErrorCodes.USER_NOT_FOUND, 'User not found');
@@ -322,7 +319,7 @@ export const authService = {
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await repository.updatePassword(userId, passwordHash);
+    await userRepository.updatePassword(userId, passwordHash);
   },
 
   async login(
@@ -331,15 +328,10 @@ export const authService = {
     meta: SessionMeta = {}
   ) {
     const identifier = email;
-    const [user, admin] = await Promise.all([
-      userRepository.findByEmail(identifier),
-      adminRepository.findByEmailOrUsername(identifier)
-    ]);
+    const account = await userRepository.findByEmail(identifier);
+    const userType = 'user' as const;
 
-    const account = user || admin;
-    const userType = user ? 'user' : admin ? 'admin' : null;
-
-    if (!account || !userType) {
+    if (!account) {
       throw new ApiError(
         401,
         ErrorCodes.INVALID_CREDENTIALS,
@@ -360,7 +352,7 @@ export const authService = {
       );
     }
 
-    if (userType === 'user' && user?.status === 'deactivated') {
+    if (account.status === 'deactivated') {
       throw new ApiError(403, ErrorCodes.ACCOUNT_DEACTIVATED, 'Account is deactivated');
     }
 
@@ -406,13 +398,12 @@ export const authService = {
       throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
     }
 
-    if (!payload.userId || !payload.type) {
+    // Tokens from the removed admin account (type 'admin') are no longer valid.
+    if (!payload.userId || payload.type !== 'user') {
       throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
     }
 
-    const account = await (payload.type === 'user'
-      ? userRepository.findById(payload.userId)
-      : adminRepository.findById(payload.userId));
+    const account = await userRepository.findById(payload.userId);
 
     if (!account) {
       throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');

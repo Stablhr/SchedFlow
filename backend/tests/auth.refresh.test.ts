@@ -5,7 +5,6 @@ import {authService} from '../api/services/auth.service';
 import {ApiError} from '../api/utils/error';
 import {refreshSessionRepository} from '../api/repositories/refreshSession.repository';
 import {userRepository} from '../api/repositories/user.repository';
-import {adminRepository} from '../api/repositories/admin.repository';
 
 jest.mock('../api/repositories/refreshSession.repository', () => ({
   refreshSessionRepository: {
@@ -24,20 +23,12 @@ jest.mock('../api/repositories/user.repository', () => ({
   }
 }));
 
-jest.mock('../api/repositories/admin.repository', () => ({
-  adminRepository: {
-    findByEmailOrUsername: jest.fn(),
-    findById: jest.fn()
-  }
-}));
-
 jest.mock('../api/services/email.service', () => ({
   emailService: {sendEmail: jest.fn()}
 }));
 
 const mockedSessions = jest.mocked(refreshSessionRepository);
 const mockedUsers = jest.mocked(userRepository);
-const mockedAdmins = jest.mocked(adminRepository);
 
 const GRACE_MS = 60 * 1000;
 
@@ -49,7 +40,7 @@ const account = {
 
 function signRefreshToken(payload: {
   userId: string;
-  type: 'user' | 'admin';
+  type: 'user';
   jti?: string;
   fid?: string;
 }) {
@@ -82,7 +73,6 @@ function decodeRefresh(token: string) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockedUsers.findById.mockResolvedValue(account as never);
-  mockedAdmins.findById.mockResolvedValue(null as never);
 });
 
 describe('authService.refreshAccessToken', () => {
@@ -291,7 +281,6 @@ describe('authService.login', () => {
       isVerified: true,
       passwordHash
     } as never);
-    mockedAdmins.findByEmailOrUsername.mockResolvedValue(null as never);
     mockedSessions.create.mockResolvedValue({} as never);
 
     const result = await authService.login('user@example.com', 'Password1!', {
@@ -320,7 +309,6 @@ describe('authService.login', () => {
       isVerified: true,
       passwordHash
     } as never);
-    mockedAdmins.findByEmailOrUsername.mockResolvedValue(null as never);
 
     await expect(
       authService.login('user@example.com', 'Wrong1!')
@@ -346,5 +334,13 @@ describe('ApiError shape', () => {
       expect(error).toBeInstanceOf(ApiError);
       expect((error as ApiError).statusCode).toBe(401);
     }
+  });
+});
+
+describe('removed admin account', () => {
+  it('rejects a refresh token issued to an admin', async () => {
+    const token = jwt.sign({userId: 'a1', type: 'admin', jti: 'j1'}, env.JWT_REFRESH_SECRET);
+    await expect(authService.refreshAccessToken(token)).rejects.toMatchObject({statusCode: 401});
+    expect(mockedUsers.findById).not.toHaveBeenCalled();
   });
 });
