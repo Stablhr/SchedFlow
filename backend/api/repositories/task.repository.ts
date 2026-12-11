@@ -43,6 +43,24 @@ export const taskRepository = {
   unclaimSubmit: (id: string) =>
     TaskModel.updateOne({_id: id, status: 'submitted'}, {$set: {status: 'in_progress'}, $unset: {submittedAt: 1}}).exec(),
 
+  // shortcut: newest 500 open tasks only, page or filter if a workspace ever has more.
+  listOpen: (workspaceId: string) =>
+    TaskModel.find({workspaceId, archivedAt: null, status: {$ne: 'verified'}}).sort({lastActivityAt: -1}).limit(500).exec(),
+
+  // Archived tasks count: verified work stays verified.
+  countVerifiedBetween: (workspaceId: string, from: Date, to: Date) =>
+    TaskModel.countDocuments({workspaceId, verifiedAt: {$gte: from, $lt: to}}).exec(),
+
+  // Map<assigneeId, {active: open tasks, last: newest activity over all unarchived tasks}>
+  async statsByAssignee(workspaceId: string, assigneeIds: string[]) {
+    if (!assigneeIds.length) return new Map<string, {active: number; last: Date | null}>();
+    const rows = await TaskModel.aggregate<{_id: Types.ObjectId; active: number; last: Date | null}>([
+      {$match: {workspaceId: new Types.ObjectId(workspaceId), archivedAt: null, assigneeId: {$in: assigneeIds.map((id) => new Types.ObjectId(id))}}},
+      {$group: {_id: '$assigneeId', active: {$sum: {$cond: [{$ne: ['$status', 'verified']}, 1, 0]}}, last: {$max: '$lastActivityAt'}}}
+    ]);
+    return new Map(rows.map((r) => [String(r._id), {active: r.active, last: r.last}]));
+  },
+
   // Includes archived tasks.
   findInWorkspace: (id: string, workspaceId: string) => TaskModel.findOne({_id: id, workspaceId}).exec(),
 
