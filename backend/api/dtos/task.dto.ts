@@ -53,3 +53,10 @@ export const listTasksQueryDto = z.object({boardId: objectId});
 export type UpdateTaskInput = z.infer<typeof updateTaskDto>;
 export type SetStatusInput = z.infer<typeof setStatusDto>;
 export type CreateTaskInput = z.infer<typeof createTaskDto>;
+
+export const reviewDto = z
+  .object({decision: z.enum(['verified', 'sent_back']), note: z.string().trim().max(1000).optional()})
+  .strict()
+  .refine((v) => v.decision !== 'sent_back' || !!v.note, {message: 'Say what needs to change', path: ['note']});
+
+export type ReviewInput = z.infer<typeof reviewDto>;

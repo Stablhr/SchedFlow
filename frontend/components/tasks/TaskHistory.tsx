@@ -1,4 +1,4 @@
-import type {HistoryItem} from '@/lib/api/taskApi';
+import type {HistoryItem, SubmissionReview} from '@/lib/api/taskApi';
 
 export const STATUS_LABEL: Record<string, string> = {
   not_started: 'Not started',
@@ -46,6 +46,10 @@ function describe(h: HistoryItem) {
       return `${who} ${meta.done ? 'ticked' : 'unticked'} “${meta.text}”`;
     case 'submitted':
       return `${who} submitted work`;
+    case 'verified':
+      return `${who} verified this task`;
+    case 'sent_back':
+      return `${who} sent this back${meta.note ? `: ${meta.note}` : ''}`;
     default:
       return `${who} updated this task`;
   }
@@ -73,5 +77,22 @@ export function TaskHistory({history}: {history: HistoryItem[]}) {
         ))}
       </ul>
     </section>
+  );
+}
+
+export function ReviewLine({review}: {review: SubmissionReview | null}) {
+  if (!review) return null;
+  return (
+    <p className="mt-1">
+      <span className="font-medium">
+        {review.decision === 'verified' ? 'Verified' : 'Sent back'}
+      </span>{' '}
+      by {review.reviewerName}
+      <span className="text-muted-foreground">
+        {' '}
+        · {formatAt(review.reviewedAt)}
+      </span>
+      {review.note && <span className="block whitespace-pre-wrap">{review.note}</span>}
+    </p>
   );
 }

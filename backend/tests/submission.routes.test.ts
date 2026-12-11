@@ -268,8 +268,8 @@ describe('task detail submissions', () => {
     {id: 's1', summary: 'first', createdAt: new Date('2026-12-10T01:00:00Z'), attachments: []}
   ];
   const expected = [
-    {id: 's2', summary: 'second', createdAt: '2026-12-10T02:00:00.000Z', attachments: [{name: 'a.png', size: 5, format: 'png'}]},
-    {id: 's1', summary: 'first', createdAt: '2026-12-10T01:00:00.000Z', attachments: []}
+    {id: 's2', summary: 'second', createdAt: '2026-12-10T02:00:00.000Z', attachments: [{name: 'a.png', size: 5, format: 'png'}], review: null},
+    {id: 's1', summary: 'first', createdAt: '2026-12-10T01:00:00.000Z', attachments: [], review: null}
   ];
 
   it('employee detail lists submissions newest first without publicId', async () => {

@@ -1,4 +1,5 @@
 import {Request, Response, NextFunction} from 'express';
+import {reviewService} from '../services/review.service';
 import {taskService} from '../services/task.service';
 
 // req.member is guaranteed by loadMember on the manager routes.
@@ -39,6 +40,14 @@ export const taskController = {
   async reassign(req: Request, res: Response, next: NextFunction) {
     try {
       res.status(200).json(await taskService.reassign(req.member!, req.params.id, req.body.assigneeId));
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async review(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.status(200).json(await reviewService.review(req.member!, req.params.id, req.body));
     } catch (error) {
       next(error);
     }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {isOverdue, sortNextSteps} from './flags.ts';
+import {isOverdue, sortNextSteps, stalledDays} from './flags.ts';
 
 const today = '2026-12-10';
 const t = (dueDate: string | null, status: string, id = 'x') => ({
@@ -23,5 +23,20 @@ const sorted = sortNextSteps([
 assert.deepEqual(
   sorted.map(x => x.id),
   ['overdue', 'soon', 'later', 'nodue']
+);
+const now = Date.parse('2026-12-20T00:00:00Z');
+const ago = (h: number, status = 'in_progress') => ({
+  status,
+  lastActivityAt: new Date(now - h * 3_600_000).toISOString()
+});
+assert.equal(stalledDays(ago(71), now), null);
+assert.equal(stalledDays(ago(72), now), null);
+assert.equal(stalledDays(ago(73), now), 3);
+assert.equal(stalledDays(ago(9.5 * 24, 'not_started'), now), 9);
+for (const s of ['submitted', 'blocked', 'verified'])
+  assert.equal(stalledDays(ago(200, s), now), null);
+assert.equal(
+  stalledDays({status: 'in_progress', lastActivityAt: 'not-a-date'}, now),
+  null
 );
 console.log('flags check passed');

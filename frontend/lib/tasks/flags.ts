@@ -30,3 +30,15 @@ export function sortNextSteps<T extends Flaggable>(
         (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')
     );
 }
+
+const DAY = 86_400_000;
+
+// Whole days idle when open work has had no activity for more than 72 h.
+export function stalledDays(
+  task: {status: string; lastActivityAt: string},
+  now = Date.now()
+): number | null {
+  if (task.status !== 'in_progress' && task.status !== 'not_started') return null;
+  const ms = now - new Date(task.lastActivityAt).getTime();
+  return ms > 3 * DAY ? Math.floor(ms / DAY) : null;
+}

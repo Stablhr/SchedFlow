@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import {TaskFlags} from '@/components/tasks/TaskFlags';
 import type {TaskPriority, TaskSummary} from '@/lib/api/taskApi';
 
 const PRIORITY_STYLE: Record<TaskPriority, string> = {
@@ -42,16 +43,7 @@ export function TaskCard({task}: {task: TaskSummary}) {
         >
           {task.priority}
         </span>
-        {task.status === 'submitted' && (
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-            Awaiting review
-          </span>
-        )}
-        {task.selfAdded && (
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-            Self-added
-          </span>
-        )}
+        <TaskFlags task={task} />
       </div>
       <p className="font-medium">{task.title}</p>
       {task.progress.total > 0 && (

@@ -9,14 +9,32 @@ export interface SubmissionAttachment {
   size: number;
 }
 
+export interface SubmissionReview {
+  decision: 'verified' | 'sent_back';
+  note?: string;
+  reviewedBy: Types.ObjectId;
+  reviewedAt: Date;
+}
+
 export interface SubmissionDocument extends mongoose.Document {
   workspaceId: Types.ObjectId;
   taskId: Types.ObjectId;
   employeeId: Types.ObjectId;
   summary: string;
   attachments: SubmissionAttachment[];
+  review?: SubmissionReview;
   createdAt: Date;
 }
+
+const ReviewSchema = new Schema<SubmissionReview>(
+  {
+    decision: {type: String, enum: ['verified', 'sent_back'], required: true},
+    note: String,
+    reviewedBy: {type: Schema.Types.ObjectId, ref: 'User', required: true},
+    reviewedAt: {type: Date, required: true}
+  },
+  {_id: false}
+);
 
 const SubmissionSchema = new Schema<SubmissionDocument>(
   {
@@ -33,7 +51,8 @@ const SubmissionSchema = new Schema<SubmissionDocument>(
         name: {type: String, required: true},
         size: {type: Number, required: true}
       }
-    ]
+    ],
+    review: {type: ReviewSchema, default: undefined}
   },
   {timestamps: {createdAt: true, updatedAt: false}}
 );

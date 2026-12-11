@@ -6,6 +6,7 @@ import {buttonVariants} from '@/components/ui/button';
 import {formatDue} from '@/components/boards/TaskCard';
 import {myTaskApi} from '@/lib/api/myTaskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import {TaskFlags} from '@/components/tasks/TaskFlags';
 import {isOverdue, sortNextSteps} from '@/lib/tasks/flags';
 
 export default function MyTasksPage() {
@@ -90,16 +91,7 @@ export default function MyTasksPage() {
                   <p className="font-medium">{t.title}</p>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     {due && <span>{due}</span>}
-                    {isOverdue(t) && (
-                      <span className="rounded-full bg-destructive/10 px-2 py-0.5 font-medium text-destructive">
-                        Overdue
-                      </span>
-                    )}
-                    {t.selfAdded && (
-                      <span className="rounded-full bg-muted px-2 py-0.5">
-                        Self-added
-                      </span>
-                    )}
+                    <TaskFlags task={t} />
                   </div>
                 </div>
                 <Link

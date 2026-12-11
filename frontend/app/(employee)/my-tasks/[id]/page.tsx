@@ -8,6 +8,7 @@ import {Button} from '@/components/ui/button';
 import {fieldClass} from '@/components/tasks/TaskForm';
 import {formatDue} from '@/components/boards/TaskCard';
 import {
+  ReviewLine,
   STATUS_LABEL,
   TaskHistory,
   formatAt
@@ -15,7 +16,10 @@ import {
 import {SubmitWorkSheet} from '@/components/tasks/SubmitWorkSheet';
 import {myTaskApi, type MyTaskStatus} from '@/lib/api/myTaskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
-import {isOverdue} from '@/lib/tasks/flags';
+import {TaskFlags} from '@/components/tasks/TaskFlags';
+
+const POPUP_ERROR =
+  "Couldn't open the file. Allow pop-ups for this site and try again.";
 
 function MyTaskDetail() {
   const id = useParams<{id: string}>().id;
@@ -60,14 +64,13 @@ function MyTaskDetail() {
     mutationFn: async (v: {
       submissionId: string;
       index: number;
-      win: Window | null;
+      win: Window;
     }) => {
       try {
         const url = await myTaskApi.attachmentUrl(v.submissionId, v.index);
-        if (v.win) v.win.location.href = url;
-        else window.open(url, '_blank', 'noopener');
+        v.win.location.href = url;
       } catch (e) {
-        v.win?.close();
+        v.win.close();
         throw e;
       }
     },
@@ -98,10 +101,7 @@ function MyTaskDetail() {
   const locked = task.status === 'submitted' || task.status === 'verified';
   const busy = status.isPending || tick.isPending;
   const due = formatDue(task.dueDate);
-  // History is newest first; the latest move to blocked carries the reason.
-  const blockedReason = history.find(
-    h => h.type === 'status_changed' && h.meta?.to === 'blocked'
-  )?.meta?.reason as string | undefined;
+  const latest = submissions[0];
   const sheetOpen = task.status === 'in_progress' && wantsSubmit;
   const go = (to: MyTaskStatus) => {
     setError(null);
@@ -110,7 +110,12 @@ function MyTaskDetail() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">{task.title}</h1>
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight">{task.title}</h1>
+        <div className="flex flex-wrap gap-2">
+          <TaskFlags task={task} />
+        </div>
+      </div>
 
       <dl className="grid max-w-xl grid-cols-[120px_1fr] gap-2 text-sm">
         <dt className="text-muted-foreground">Board</dt>
@@ -118,11 +123,6 @@ function MyTaskDetail() {
         <dt className="text-muted-foreground">Due date</dt>
         <dd className="flex items-center gap-2">
           {due ?? 'None'}
-          {isOverdue(task) && (
-            <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-              Overdue
-            </span>
-          )}
         </dd>
         <dt className="text-muted-foreground">Priority</dt>
         <dd className="capitalize">{task.priority}</dd>
@@ -136,10 +136,17 @@ function MyTaskDetail() {
         </p>
       )}
 
-      {task.status === 'blocked' && blockedReason && (
+      {task.status === 'blocked' && task.blockedReason && (
         <p className="text-sm">
           <span className="text-muted-foreground">Blocked: </span>
-          {blockedReason}
+          {task.blockedReason}
+        </p>
+      )}
+
+      {task.status === 'in_progress' && latest?.review?.decision === 'sent_back' && (
+        <p role="status" className="max-w-xl rounded-2xl border border-destructive/30 bg-destructive/10 p-3 text-sm">
+          <span className="font-medium">Sent back: </span>
+          {latest.review.note}
         </p>
       )}
 
@@ -249,6 +256,7 @@ function MyTaskDetail() {
               >
                 <p className="whitespace-pre-wrap">{s.summary}</p>
                 <p className="text-muted-foreground">{formatAt(s.createdAt)}</p>
+                <ReviewLine review={s.review} />
                 {s.attachments.length > 0 && (
                   <ul className="mt-1 space-y-1">
                     {s.attachments.map((a, i) => (
@@ -261,7 +269,8 @@ function MyTaskDetail() {
                             setError(null);
                             // Open a blank window synchronously so popup blockers allow it; the 5-minute signed URL is filled in after the fetch.
                             const win = window.open('', '_blank');
-                            if (win) win.opener = null;
+                            if (!win) return setError(POPUP_ERROR);
+                            win.opener = null;
                             openFile.mutate({
                               submissionId: s.id,
                               index: i,
