@@ -15,9 +15,9 @@ export function VerifiedChart({members}: {members: ReportMember[]}) {
           >
             <span className="truncate">
               {m.name}
-              {m.status === 'deactivated' && (
+              {m.status !== 'active' && (
                 <span className="ml-2 text-xs text-muted-foreground">
-                  Deactivated
+                  {m.status === 'left' ? 'Left' : 'Deactivated'}
                 </span>
               )}
             </span>
@@ -46,7 +46,7 @@ export function VerifiedChart({members}: {members: ReportMember[]}) {
             <tr key={m.id}>
               <th scope="row">
                 {m.name}
-                {m.status === 'deactivated' && ' (Deactivated)'}
+                {m.status !== 'active' && (m.status === 'left' ? ' (Left)' : ' (Deactivated)')}
               </th>
               <td>{m.count}</td>
             </tr>

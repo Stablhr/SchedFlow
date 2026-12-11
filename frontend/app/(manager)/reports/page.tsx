@@ -34,7 +34,7 @@ function downloadCsv(data: Report, monday: Date) {
       task: t.title,
       board: t.boardName,
       verifiedAt: `${ymd(v)} ${pad(v.getHours())}:${pad(v.getMinutes())}`,
-      dueDate: t.dueDate ? ymd(new Date(t.dueDate)) : ''
+      dueDate: t.dueDate ?? ''
     };
   });
   const url = URL.createObjectURL(

@@ -9,8 +9,8 @@ export type CsvRow = {
 };
 
 function cell(value: string): string {
-  // Leading = + - @ would run as a spreadsheet formula, so neutralise it.
-  const v = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  // Leading = + - @ (or a tab/CR before one) would run as a spreadsheet formula, so neutralise it.
+  const v = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 }
 

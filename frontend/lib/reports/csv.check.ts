@@ -18,3 +18,7 @@ assert.equal(
 );
 assert.equal(buildCsv([]), '\uFEFFEmployee,Task,Board,Verified at,Due date\r\n');
 console.log('csv.check ok');
+
+// A leading tab or CR is also neutralised (names are not trimmed on sign-up).
+assert.ok(buildCsv([{employee: '\t=HYPERLINK("x")', task: 't', board: 'b', verifiedAt: 'v', dueDate: ''}]).includes(`'\t=HYPERLINK`));
+console.log('csv tab guard ok');

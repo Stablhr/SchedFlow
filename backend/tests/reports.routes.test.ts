@@ -72,12 +72,15 @@ describe('GET /api/reports', () => {
     tasks.listVerifiedBetween.mockResolvedValue([
       vtask({id: '1', assigneeId: EMP2}),
       vtask({id: '2', assigneeId: EMP2}),
-      vtask({id: '3', assigneeId: GONE})
+      vtask({id: '3', assigneeId: GONE}),
+      vtask({id: '4', assigneeId: EMP}),
+      vtask({id: '5', assigneeId: EMP}),
+      vtask({id: '6', assigneeId: EMP})
     ]);
     const res = await get(Q);
     expect(res.body.members).toEqual([
-      {id: EMP, name: 'Amy Poe', status: 'active', count: 0},
-      {id: GONE, name: 'Gone Dev', status: 'deactivated', count: 1},
+      {id: EMP, name: 'Amy Poe', status: 'active', count: 3},
+      {id: GONE, name: 'Gone Dev', status: 'left', count: 1},
       {id: EMP2, name: 'Zed Roe', status: 'deactivated', count: 2}
     ]);
   });

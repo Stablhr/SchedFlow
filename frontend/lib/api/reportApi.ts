@@ -13,7 +13,7 @@ export type VerifiedTask = {
 export type ReportMember = {
   id: string;
   name: string;
-  status: 'active' | 'deactivated';
+  status: 'active' | 'deactivated' | 'left';
   count: number;
 };
 
