@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsx watch index.ts",
+    "seed:demo": "tsx scripts/seed-demo.ts",
     "start": "node dist/index.js",
     "lint": "eslint .",
     "test": "jest"
