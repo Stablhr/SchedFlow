@@ -8,7 +8,9 @@ import {TaskModel} from '../api/models/Task.model';
 import {SubmissionModel} from '../api/models/Submission.model';
 import {ActivityEventModel} from '../api/models/ActivityEvent.model';
 import {joinService} from '../api/services/join.service';
-import {buildDemoData, DEMO_DOMAIN, DEMO_MANAGER_EMAIL} from './demoData';
+import {InviteModel} from '../api/models/Invite.model';
+import {RefreshSessionModel} from '../api/models/RefreshSession.model';
+import {buildDemoData, DEMO_DOMAIN, DEMO_MANAGER_EMAIL, DEMO_WORKSPACE_NAME} from './demoData';
 
 const demoEmails = ['manager', 'ana', 'ben', 'chloe', 'dev'].map((k) => `demo.${k}@${DEMO_DOMAIN}`);
 
@@ -27,14 +29,27 @@ async function main() {
     return;
   }
   if (reset) {
-    // Scope: the demo users' workspace (only when the owner is a demo user) and the demo users themselves.
+    // Scope: the demo users, the workspaces they own or belong to (matched by id or name+owner), and docs carrying those workspace ids.
     const users = await UserModel.find({email: {$in: demoEmails}}, {_id: 1, workspaceId: 1}).lean();
     const userIds = users.map((u) => u._id);
-    const workspaces = await WorkspaceModel.find({ownerId: {$in: userIds}}, {_id: 1}).lean();
+    const workspaces = await WorkspaceModel.find(
+      {$or: [{_id: {$in: users.map((u) => u.workspaceId).filter(Boolean)}}, {name: DEMO_WORKSPACE_NAME, ownerId: {$in: userIds}}]},
+      {_id: 1}
+    ).lean();
     const wsIds = workspaces.map((w) => w._id);
-    for (const m of [TaskModel, BoardModel, SubmissionModel, ActivityEventModel]) {
+    const others = await UserModel.countDocuments({
+      email: {$nin: demoEmails},
+      $or: [{workspaceId: {$in: wsIds}}, {'joinRequest.workspaceId': {$in: wsIds}}]
+    });
+    if (others > 0) {
+      console.error(`Aborted: ${others} non-demo user(s) belong to or requested the demo workspace. Nothing was deleted; remove or move them first.`);
+      process.exitCode = 1;
+      return;
+    }
+    for (const m of [TaskModel, BoardModel, SubmissionModel, ActivityEventModel, InviteModel]) {
       await (m as typeof TaskModel).deleteMany({workspaceId: {$in: wsIds}});
     }
+    await RefreshSessionModel.deleteMany({userId: {$in: userIds.map(String)}});
     await WorkspaceModel.deleteMany({_id: {$in: wsIds}});
     await UserModel.deleteMany({email: {$in: demoEmails}});
   }
@@ -42,7 +57,7 @@ async function main() {
   const data = buildDemoData(new Date());
   const passwordHash = await bcrypt.hash(password, 10);
   await UserModel.insertMany(data.users.map((u) => ({...u, passwordHash})));
-  await WorkspaceModel.create({...data.workspace, joinCode: joinService.generateCode()});
+  await joinService.createWorkspaceWithCode(data.workspace);
   await BoardModel.insertMany(data.boards);
   await TaskModel.insertMany(data.tasks);
   await SubmissionModel.insertMany(data.submissions);

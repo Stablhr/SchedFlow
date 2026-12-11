@@ -1,11 +1,12 @@
 import {buildDemoData} from '../scripts/demoData';
 
-const now = new Date('2026-12-11T12:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
-const d = buildDemoData(now);
-const emp = new Set(d.users.filter((u) => u.role === 'employee').map((u) => String(u._id)));
+// Local-time `now` values: Monday just after midnight, midweek, Sunday night.
+const nows = [new Date(2026, 11, 14, 0, 30), new Date(2026, 11, 16, 12, 0), new Date(2026, 11, 13, 23, 0)];
 
-describe('buildDemoData', () => {
+describe.each(nows)('buildDemoData at %s', (now) => {
+  const d = buildDemoData(now);
+  const emp = new Set(d.users.filter((u) => u.role === 'employee').map((u) => String(u._id)));
   it('builds the expected cast', () => {
     expect(d.workspace.name).toBe('Northwind Studio');
     expect(d.users).toHaveLength(5);
@@ -35,10 +36,16 @@ describe('buildDemoData', () => {
     const sentBack = d.submissions.filter((s) => s.review?.decision === 'sent_back');
     expect(sentBack).toHaveLength(1);
     expect(sentBack[0].review!.note).toBeTruthy();
-    const ageDays = (x: Date) => (now.getTime() - x.getTime()) / DAY;
-    const v = t.filter((x) => x.verifiedAt).map((x) => ageDays(x.verifiedAt!));
-    expect(v.some((a) => a >= 7 && a <= 14)).toBe(true);
-    expect(v.some((a) => a < 7)).toBe(true);
+    const monday = new Date(now);
+    monday.setHours(0, 0, 0, 0);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const prev = new Date(monday);
+    prev.setDate(prev.getDate() - 7);
+    const v = t.filter((x) => x.verifiedAt).map((x) => x.verifiedAt!);
+    expect(v.filter((x) => x >= prev && x < monday)).toHaveLength(2);
+    expect(v.filter((x) => x >= monday && x <= now)).toHaveLength(2);
+    expect(d.events.find((e) => e.type === 'sent_back')!.meta).toEqual({note: expect.any(String)});
+    expect(t.every((x) => !x.dueDate || x.dueDate.getTime() % DAY === 0)).toBe(true);
   });
 
   it('keeps references consistent and dates relative to now', () => {
@@ -47,7 +54,5 @@ describe('buildDemoData', () => {
     expect(d.submissions.every((s) => taskIds.has(String(s.taskId)))).toBe(true);
     expect(d.events.every((e) => taskIds.has(String(e.taskId)) && e.at <= now)).toBe(true);
     expect(d.tasks.filter((x) => x.status === 'submitted').every((x) => d.submissions.some((s) => String(s.taskId) === String(x._id)))).toBe(true);
-    const later = buildDemoData(new Date(now.getTime() + 30 * DAY));
-    expect(later.tasks[0].lastActivityAt.getTime() - d.tasks[0].lastActivityAt.getTime()).toBe(30 * DAY);
   });
 });

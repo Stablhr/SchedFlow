@@ -1,4 +1,5 @@
 import {Types} from 'mongoose';
+import {fromDateOnly} from '../api/utils/dateOnly';
 
 // Pure data for the demo workspace: no DB access, dates are relative to `now`.
 export const DEMO_DOMAIN = 'schedflow.test';
@@ -22,8 +23,8 @@ interface TaskSpec {
   activeDaysAgo: number; // lastActivityAt
   checklist?: [string, boolean][];
   blockedReason?: string;
-  submission?: {daysAgo: number; summary: string; review?: {decision: 'verified' | 'sent_back'; note?: string; daysAgo: number}};
-  verifiedDaysAgo?: number;
+  submission?: {daysAgo: number; summary: string; review?: {decision: 'verified' | 'sent_back'; note?: string; daysAgo: number}}; // verified tasks derive times from `verified`
+  verified?: 'lastWeek1' | 'lastWeek2' | 'thisWeek3' | 'thisWeek26';
 }
 
 const TASKS: TaskSpec[] = [
@@ -34,13 +35,13 @@ const TASKS: TaskSpec[] = [
   {key: 't5', board: 1, title: 'Book studio photoshoot', assignee: 'ben', status: 'blocked', priority: 'medium', dueInDays: 6, activeDaysAgo: 2, blockedReason: 'Waiting on the photographer to confirm dates.'},
   {key: 't6', board: 0, title: 'Audit image sizes', assignee: 'chloe', status: 'submitted', priority: 'low', dueInDays: 2, activeDaysAgo: 0, submission: {daysAgo: 0, summary: 'Compressed 24 hero images; page weight down 40%.'}},
   {key: 't7', board: 1, title: 'Write campaign brief', assignee: 'ana', status: 'submitted', priority: 'medium', dueInDays: 1, activeDaysAgo: 1, submission: {daysAgo: 1, summary: 'Brief covers audience, channels and the Q1 timeline.'}},
-  {key: 't8', board: 0, title: 'Set up analytics', assignee: 'ben', status: 'verified', priority: 'medium', dueInDays: -6, activeDaysAgo: 8, verifiedDaysAgo: 8, submission: {daysAgo: 9, summary: 'Analytics installed and goals configured.', review: {decision: 'verified', daysAgo: 8}}},
-  {key: 't9', board: 1, title: 'Collect customer quotes', assignee: 'chloe', status: 'verified', priority: 'low', dueInDays: -7, activeDaysAgo: 9, verifiedDaysAgo: 9, submission: {daysAgo: 10, summary: 'Five approved quotes in the shared folder.', review: {decision: 'verified', daysAgo: 9}}},
-  {key: 't10', board: 0, title: 'Design 404 page', assignee: 'ana', status: 'verified', priority: 'low', dueInDays: -1, activeDaysAgo: 1, verifiedDaysAgo: 1, submission: {daysAgo: 2, summary: 'New 404 page with a search box and helpful links.', review: {decision: 'verified', daysAgo: 1}}},
+  {key: 't8', board: 0, title: 'Set up analytics', assignee: 'ben', status: 'verified', priority: 'medium', dueInDays: -6, activeDaysAgo: 8, verified: 'lastWeek1', submission: {daysAgo: 9, summary: 'Analytics installed and goals configured.', review: {decision: 'verified', daysAgo: 8}}},
+  {key: 't9', board: 1, title: 'Collect customer quotes', assignee: 'chloe', status: 'verified', priority: 'low', dueInDays: -7, activeDaysAgo: 9, verified: 'lastWeek2', submission: {daysAgo: 10, summary: 'Five approved quotes in the shared folder.', review: {decision: 'verified', daysAgo: 9}}},
+  {key: 't10', board: 0, title: 'Design 404 page', assignee: 'ana', status: 'verified', priority: 'low', dueInDays: -1, activeDaysAgo: 1, verified: 'thisWeek3', submission: {daysAgo: 2, summary: 'New 404 page with a search box and helpful links.', review: {decision: 'verified', daysAgo: 1}}},
   {key: 't11', board: 1, title: 'Social media calendar', assignee: 'chloe', status: 'in_progress', priority: 'medium', dueInDays: 3, activeDaysAgo: 1, submission: {daysAgo: 2, summary: 'January calendar drafted.', review: {decision: 'sent_back', note: 'Please add February and the posting times.', daysAgo: 1}}},
   {key: 't12', board: 0, title: 'Update footer links', assignee: 'ben', createdBy: 'ben', status: 'in_progress', priority: 'low', dueInDays: null, activeDaysAgo: 1},
   {key: 't13', board: 1, title: 'Prepare partner outreach list', assignee: 'dev', status: 'in_progress', priority: 'medium', dueInDays: 7, activeDaysAgo: 2},
-  {key: 't14', board: 0, title: 'Proofread service pages', assignee: 'ben', status: 'verified', priority: 'low', dueInDays: -2, activeDaysAgo: 2, verifiedDaysAgo: 2, submission: {daysAgo: 3, summary: 'Fixed 12 typos across the service pages.', review: {decision: 'verified', daysAgo: 2}}}
+  {key: 't14', board: 0, title: 'Proofread service pages', assignee: 'ben', status: 'verified', priority: 'low', dueInDays: -2, activeDaysAgo: 2, verified: 'thisWeek26', submission: {daysAgo: 3, summary: 'Fixed 12 typos across the service pages.', review: {decision: 'verified', daysAgo: 2}}}
 ];
 
 const PEOPLE = [
@@ -58,6 +59,19 @@ const BOARDS = [
 
 export function buildDemoData(now: Date) {
   const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * DAY);
+  // Calendar weeks (Mon-Sun, local) so "last week" and "this week" hold whatever day this runs.
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const lastWeek = (dayOffset: number) => {
+    const x = new Date(monday);
+    x.setDate(x.getDate() - 7 + dayOffset);
+    x.setHours(10);
+    return x;
+  };
+  const thisWeek = (hoursAgo: number) => new Date(Math.max(monday.getTime() + 60_000, now.getTime() - hoursAgo * 3600_000));
+  const verifiedTimes = {lastWeek1: lastWeek(1), lastWeek2: lastWeek(2), thisWeek3: thisWeek(3), thisWeek26: thisWeek(26)};
+  const dueOn = (n: number) => fromDateOnly(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + n)).toISOString().slice(0, 10));
   const workspaceId = new Types.ObjectId();
   const ids = new Map<string, Types.ObjectId>(PEOPLE.map((p) => [p.key, new Types.ObjectId()]));
   const managerId = ids.get('manager')!;
@@ -85,39 +99,42 @@ export function buildDemoData(now: Date) {
     workspaceId: Types.ObjectId; taskId: Types.ObjectId; employeeId: Types.ObjectId; summary: string; attachments: never[];
     review?: {decision: 'verified' | 'sent_back'; note?: string; reviewedBy: Types.ObjectId; reviewedAt: Date}; createdAt: Date;
   }[] = [];
-  const events: {workspaceId: Types.ObjectId; taskId: Types.ObjectId; actorId: Types.ObjectId; type: Activity; at: Date}[] = [];
+  const events: {workspaceId: Types.ObjectId; taskId: Types.ObjectId; actorId: Types.ObjectId; type: Activity; at: Date; meta?: {note: string}}[] = [];
 
   for (const s of TASKS) {
     const _id = new Types.ObjectId();
     const assigneeId = ids.get(s.assignee)!;
     const creatorId = s.createdBy ? ids.get(s.createdBy)! : managerId;
     const createdAgo = Math.max(s.activeDaysAgo, s.submission?.daysAgo ?? 0, 12) + 1;
-    const ev = (actorId: Types.ObjectId, type: Activity, daysAgo: number) =>
-      events.push({workspaceId, taskId: _id, actorId, type, at: at(daysAgo)});
+    const vAt = s.verified ? verifiedTimes[s.verified] : undefined;
+    const ev = (actorId: Types.ObjectId, type: Activity, when: Date, note?: string) =>
+      events.push({workspaceId, taskId: _id, actorId, type, at: when, ...(note && {meta: {note}})});
+    const submittedAt = s.submission && (vAt ? new Date(vAt.getTime() - 3 * 3600_000) : at(s.submission.daysAgo));
 
     tasks.push({
       _id, workspaceId, boardId: boards[s.board]._id, title: s.title, description: '',
       assigneeId, createdBy: creatorId,
-      dueDate: s.dueInDays === null ? null : new Date(now.getTime() + s.dueInDays * DAY),
+      dueDate: s.dueInDays === null ? null : dueOn(s.dueInDays),
       priority: s.priority, status: s.status,
       checklist: (s.checklist ?? []).map(([text, done]) => ({text, done})),
       attachmentRequired: false,
       ...(s.blockedReason && {blockedReason: s.blockedReason}),
-      lastActivityAt: at(s.activeDaysAgo),
-      ...(s.submission && {submittedAt: at(s.submission.daysAgo)}),
-      ...(s.verifiedDaysAgo !== undefined && {verifiedAt: at(s.verifiedDaysAgo), verifiedBy: managerId}),
+      lastActivityAt: vAt ?? at(s.activeDaysAgo),
+      ...(submittedAt && {submittedAt}),
+      ...(vAt && {verifiedAt: vAt, verifiedBy: managerId}),
       archivedAt: null, createdAt: at(createdAgo)
     });
-    ev(creatorId, 'created', createdAgo);
+    ev(creatorId, 'created', at(createdAgo));
 
     if (s.submission) {
-      const {daysAgo, summary, review} = s.submission;
+      const {summary, review} = s.submission;
+      const reviewedAt = vAt ?? (review && at(review.daysAgo));
       submissions.push({
-        workspaceId, taskId: _id, employeeId: assigneeId, summary, attachments: [], createdAt: at(daysAgo),
-        ...(review && {review: {decision: review.decision, ...(review.note && {note: review.note}), reviewedBy: managerId, reviewedAt: at(review.daysAgo)}})
+        workspaceId, taskId: _id, employeeId: assigneeId, summary, attachments: [], createdAt: submittedAt!,
+        ...(review && {review: {decision: review.decision, ...(review.note && {note: review.note}), reviewedBy: managerId, reviewedAt: reviewedAt!}})
       });
-      ev(assigneeId, 'submitted', daysAgo);
-      if (review) ev(managerId, review.decision, review.daysAgo);
+      ev(assigneeId, 'submitted', submittedAt!);
+      if (review) ev(managerId, review.decision, reviewedAt!, review.note);
     }
   }
   return {workspace, users, boards, tasks, submissions, events};
