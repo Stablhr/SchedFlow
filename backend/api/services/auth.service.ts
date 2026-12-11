@@ -416,7 +416,11 @@ export const authService = {
       throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
     }
 
-    if (!account.isVerified || account.status === 'deactivated') {
+    if (account.status === 'deactivated') {
+      throw new ApiError(401, ErrorCodes.ACCOUNT_DEACTIVATED, 'Account is deactivated');
+    }
+
+    if (!account.isVerified) {
       throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
     }
 

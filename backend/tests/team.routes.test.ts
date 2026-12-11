@@ -126,10 +126,10 @@ describe('deactivated sessions', () => {
     await expect(authService.changePassword(EMP, 'a', 'b')).rejects.toMatchObject({statusCode: 403, code: 'ACCOUNT_DEACTIVATED'});
   });
 
-  it('refresh -> 401 invalid token', async () => {
+  it('refresh -> 401 ACCOUNT_DEACTIVATED', async () => {
     users.findById.mockResolvedValue(person({status: 'deactivated', isVerified: true}));
     const refresh = jwt.sign({userId: EMP, type: 'user', jti: 'j1'}, env.JWT_REFRESH_SECRET);
-    await expect(authService.refreshAccessToken(refresh)).rejects.toMatchObject({statusCode: 401, code: 'UNAUTHORIZED'});
+    await expect(authService.refreshAccessToken(refresh)).rejects.toMatchObject({statusCode: 401, code: 'ACCOUNT_DEACTIVATED'});
     expect(sessions.rotate).not.toHaveBeenCalled();
   });
 });

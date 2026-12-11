@@ -22,25 +22,38 @@ export function MemberTable() {
   const [actionError, setActionError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [notice, setNotice] = useState('');
 
   const team = useQuery({queryKey: ['team'], queryFn: memberApi.team});
 
   const change = useMutation({
     mutationFn: ({id, activate}: {id: string; activate: boolean}) =>
       activate ? memberApi.reactivate(id) : memberApi.deactivate(id),
-    onSuccess: () => {
+    onSuccess: (_d, v) => {
       setActionError(null);
+      const name = team.data?.find(m => m.id === v.id)?.name ?? 'Member';
+      setNotice(`${name} ${v.activate ? 'reactivated' : 'deactivated'}.`);
+      // The row leaves the current filter, so its button will unmount.
+      const leaves = v.activate ? status === 'deactivated' : status === 'active';
+      const target = leaves ? headingRef.current : openerRef.current;
       return Promise.all(
         ['team', 'members', 'overview', 'tasks', 'task', 'boards', 'reviews'].map(
           key => queryClient.invalidateQueries({queryKey: [key]})
         )
-      );
+      ).then(() => {
+        if (!v.activate) {
+          dialogRef.current?.close();
+          setConfirming(null);
+        }
+        target?.focus();
+      });
     },
     onError: error =>
       setActionError(
         getFriendlyErrorMessage(error, 'Unable to update this team member.')
       ),
-    onSettled: (_d, _e, v) => !v.activate && closeConfirm()
+    onSettled: (_d, e, v) => !v.activate && !!e && closeConfirm()
   });
 
   // Native modal: focus trap and Esc come from the browser.
@@ -65,9 +78,17 @@ export function MemberTable() {
 
   return (
     <section className="surface-card space-y-4 p-6" aria-labelledby="members-h">
-      <h2 id="members-h" className="text-xl font-semibold">
+      <h2
+        id="members-h"
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-xl font-semibold outline-none"
+      >
         Team members
       </h2>
+      <p role="status" className="sr-only">
+        {notice}
+      </p>
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex items-center gap-2 text-sm">
           Status
@@ -181,8 +202,8 @@ export function MemberTable() {
                         aria-label={`${m.status === 'active' ? 'Deactivate' : 'Reactivate'} ${m.name}`}
                         onClick={e => {
                           setActionError(null);
+                          openerRef.current = e.currentTarget;
                           if (m.status === 'active') {
-                            openerRef.current = e.currentTarget;
                             setConfirming(m);
                           } else {
                             change.mutate({id: m.id, activate: true});
