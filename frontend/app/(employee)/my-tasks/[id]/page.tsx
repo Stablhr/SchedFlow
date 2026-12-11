@@ -18,6 +18,9 @@ import {myTaskApi, type MyTaskStatus} from '@/lib/api/myTaskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {isOverdue} from '@/lib/tasks/flags';
 
+const POPUP_ERROR =
+  "Couldn't open the file. Allow pop-ups for this site and try again.";
+
 function MyTaskDetail() {
   const id = useParams<{id: string}>().id;
   const router = useRouter();
@@ -61,19 +64,17 @@ function MyTaskDetail() {
     mutationFn: async (v: {
       submissionId: string;
       index: number;
-      win: Window | null;
+      win: Window;
     }) => {
       try {
         const url = await myTaskApi.attachmentUrl(v.submissionId, v.index);
-        if (v.win) v.win.location.href = url;
-        else window.open(url, '_blank', 'noopener');
+        v.win.location.href = url;
       } catch (e) {
-        v.win?.close();
+        v.win.close();
         throw e;
       }
     },
-    onError: e =>
-      setError(getFriendlyErrorMessage(e, 'Unable to open this file.'))
+    onError: () => setError(POPUP_ERROR)
   });
 
   if (detail.isLoading) {
@@ -267,7 +268,8 @@ function MyTaskDetail() {
                             setError(null);
                             // Open a blank window synchronously so popup blockers allow it; the 5-minute signed URL is filled in after the fetch.
                             const win = window.open('', '_blank');
-                            if (win) win.opener = null;
+                            if (!win) return setError(POPUP_ERROR);
+                            win.opener = null;
                             openFile.mutate({
                               submissionId: s.id,
                               index: i,

@@ -61,6 +61,7 @@ export default function ReviewsPage() {
                 </div>
                 <Link
                   href={`/reviews/${r.taskId}`}
+                  aria-label={`Review submission: ${r.title}`}
                   className={buttonVariants({size: 'sm'})}
                 >
                   Review submission

@@ -47,9 +47,9 @@ function describe(h: HistoryItem) {
     case 'submitted':
       return `${who} submitted work`;
     case 'verified':
-      return `${who} verified this work`;
+      return `${who} verified this task`;
     case 'sent_back':
-      return `${who} sent this back${meta.note ? ` — ${meta.note}` : ''}`;
+      return `${who} sent this back${meta.note ? `: ${meta.note}` : ''}`;
     default:
       return `${who} updated this task`;
   }

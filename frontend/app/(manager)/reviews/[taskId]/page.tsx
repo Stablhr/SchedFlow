@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 import Link from 'next/link';
 import {useParams, useRouter} from 'next/navigation';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
@@ -17,12 +17,16 @@ import {reviewApi} from '@/lib/api/reviewApi';
 import {myTaskApi} from '@/lib/api/myTaskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 
+const POPUP_ERROR =
+  "Couldn't open the file. Allow pop-ups for this site and try again.";
+
 export default function ReviewSubmissionPage() {
   const id = useParams<{taskId: string}>().taskId;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [sendingBack, setSendingBack] = useState(false);
   const [note, setNote] = useState('');
+  const sendBackRef = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
 
   const detail = useQuery({
@@ -56,21 +60,19 @@ export default function ReviewSubmissionPage() {
     }
   });
   const openFile = useMutation({
-    mutationFn: async (v: {index: number; win: Window | null}) => {
+    mutationFn: async (v: {index: number; win: Window}) => {
       try {
         const url = await myTaskApi.attachmentUrl(
           detail.data!.submissions[0].id,
           v.index
         );
-        if (v.win) v.win.location.href = url;
-        else window.open(url, '_blank', 'noopener');
+        v.win.location.href = url;
       } catch (e) {
-        v.win?.close();
+        v.win.close();
         throw e;
       }
     },
-    onError: e =>
-      setError(getFriendlyErrorMessage(e, 'Unable to open this file.'))
+    onError: () => setError(POPUP_ERROR)
   });
 
   if (detail.isLoading) {
@@ -121,7 +123,11 @@ export default function ReviewSubmissionPage() {
         <dt className="text-muted-foreground">Due date</dt>
         <dd>{due ?? 'None'}</dd>
         <dt className="text-muted-foreground">Status</dt>
-        <dd>{STATUS_LABEL[task.status] ?? task.status}</dd>
+        <dd>
+          {task.archivedAt
+            ? 'This task was archived.'
+            : (STATUS_LABEL[task.status] ?? task.status)}
+        </dd>
       </dl>
 
       {latest && (
@@ -142,7 +148,8 @@ export default function ReviewSubmissionPage() {
                         setError(null);
                         // Open a blank window synchronously so popup blockers allow it; the signed URL is filled in after the fetch.
                         const win = window.open('', '_blank');
-                        if (win) win.opener = null;
+                        if (!win) return setError(POPUP_ERROR);
+                        win.opener = null;
                         openFile.mutate({index: i, win});
                       }}
                     >
@@ -159,15 +166,11 @@ export default function ReviewSubmissionPage() {
       {task.checklist.length > 0 && (
         <ul className="space-y-1 text-sm">
           {task.checklist.map((c, i) => (
-            <li key={i} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={c.done}
-                readOnly
-                disabled
-                aria-label={c.text}
-              />
-              {c.text}
+            <li key={i}>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={c.done} readOnly disabled />
+                {c.text}
+              </label>
             </li>
           ))}
         </ul>
@@ -193,6 +196,7 @@ export default function ReviewSubmissionPage() {
             </Button>
             {!sendingBack && (
               <Button
+                ref={sendBackRef}
                 variant="outline"
                 disabled={busy}
                 onClick={() => {
@@ -231,7 +235,10 @@ export default function ReviewSubmissionPage() {
                 <Button
                   variant="ghost"
                   disabled={busy}
-                  onClick={() => setSendingBack(false)}
+                  onClick={() => {
+                    setSendingBack(false);
+                    setTimeout(() => sendBackRef.current?.focus());
+                  }}
                 >
                   Cancel
                 </Button>
