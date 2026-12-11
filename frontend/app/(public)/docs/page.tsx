@@ -7,7 +7,6 @@ const SECTIONS = [
       'Clone the repo and cd into it',
       'cd backend && npm install && cp .env.example .env',
       'Fill in your .env (see below)',
-      'npm run seed:admin — creates an admin account',
       'npm run dev — starts backend on port 5000',
       'In a new terminal: cd frontend && npm install && npm run dev',
       'Open http://localhost:3000'
@@ -32,8 +31,7 @@ const SECTIONS = [
       '/forgot-password — request password reset code',
       '/verify-email — enter verification code',
       '/reset-password — set new password',
-      '/dashboard — user dashboard (requires login)',
-      '/admin/dashboard — admin dashboard (requires admin role)'
+      '/dashboard — user dashboard (requires login)'
     ]
   },
   {
@@ -41,7 +39,6 @@ const SECTIONS = [
     items: [
       'frontend/app/(auth)/ — public auth pages',
       'frontend/app/(user)/ — user dashboard with parallel routes',
-      'frontend/app/(admin)/ — admin dashboard with parallel routes',
       'frontend/lib/api/ — API client and error handling',
       'backend/api/services/ — business logic',
       'backend/api/repositories/ — database access',

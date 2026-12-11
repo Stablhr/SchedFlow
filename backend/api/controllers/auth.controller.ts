@@ -27,20 +27,11 @@ export const authController = {
         throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated');
       }
 
-      if (!req.auth.type) {
+      if (req.auth.type !== 'user') {
         throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
       }
 
-      if (req.auth.type === 'user') {
-        return res.status(200).json({user: await authService.getMe(req.auth.userId)});
-      }
-
-      res.status(200).json({
-        user: {
-          id: req.auth.userId,
-          type: req.auth.type
-        }
-      });
+      res.status(200).json({user: await authService.getMe(req.auth.userId)});
     } catch (error) {
       next(error);
     }
@@ -98,7 +89,7 @@ export const authController = {
           id: user._id.toString(),
           email: user.email,
           type: userType,
-          ...(userType === 'user' && 'role' in user ? {role: user.role} : {})
+          role: user.role
         }
       });
     } catch (error) {
@@ -208,7 +199,6 @@ export const authController = {
 
       await authService.changePassword(
         req.auth.userId,
-        req.auth.type ?? 'user',
         req.body.currentPassword,
         req.body.newPassword
       );

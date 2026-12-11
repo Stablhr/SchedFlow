@@ -7,7 +7,7 @@ import {ErrorCodes} from '../constants/errorCodes';
 
 export type JwtPayload = {
   userId: string;
-  type?: 'user' | 'admin';
+  type?: 'user';
 };
 
 declare global {
@@ -46,21 +46,9 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   }
 }
 
-// Signed-in user account (not admin); no workspace needed, so no loadMember.
+// Signed-in user account; no workspace needed, so no loadMember.
 export function requireUser(req: Request, _res: Response, next: NextFunction) {
   return req.auth?.type === 'user'
     ? next()
     : next(new ApiError(403, ErrorCodes.FORBIDDEN, 'User account required'));
-}
-
-export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
-  if (!req.auth) {
-    return next(new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated'));
-  }
-
-  if (req.auth.type !== 'admin') {
-    return next(new ApiError(403, ErrorCodes.FORBIDDEN, 'Admin access required'));
-  }
-
-  return next();
 }

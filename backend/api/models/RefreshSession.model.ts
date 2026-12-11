@@ -3,7 +3,7 @@ import mongoose, {Schema} from 'mongoose';
 export interface RefreshSessionDocument extends mongoose.Document {
   jti: string;
   userId: string;
-  type: 'user' | 'admin';
+  type: 'user';
   familyId: string;
   expiresAt: Date;
   revokedAt: Date | null;
@@ -19,7 +19,7 @@ const RefreshSessionSchema = new Schema<RefreshSessionDocument>(
   {
     jti: {type: String, required: true, unique: true},
     userId: {type: String, required: true},
-    type: {type: String, enum: ['user', 'admin'], required: true},
+    type: {type: String, enum: ['user'], required: true},
     familyId: {type: String, required: true, index: true},
     expiresAt: {type: Date, required: true},
     revokedAt: {type: Date, default: null},

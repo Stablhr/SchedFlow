@@ -62,7 +62,7 @@ Success: a manager and employees can run the full cycle (invite, assign, work, s
 
 - **Manager**: owns one workspace; full access to its boards, tasks, team and reports.
 - **Employee**: sees only tasks assigned to them, can update progress/status on their own tasks and submit work. Cannot see other people's tasks, Team, Boards (manager view) or Reports.
-- **Admin** (kit's existing `Admin` model): system owner account from `npm run seed:admin`; keeps its existing admin dashboard; no SchedFlow features required.
+- **Admin**: *(removed 2026-12-11 at the user's request)* the kit's built-in admin account, seed script and `/admin/dashboard` were deleted; there is no system-owner role.
 
 Every task/board/member query is scoped by the signed-in user's `workspaceId` on the server; employee queries are additionally scoped by `assigneeId = me`. Never trust a workspace id from the client.
 
