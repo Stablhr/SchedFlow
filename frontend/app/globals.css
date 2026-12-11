@@ -50,6 +50,7 @@
 }
 
 :root {
+  color-scheme: light;
   /* Midnight theme: slate neutrals, dark slate sidebar, blue actions */
   --background: #f1f4f9;
   --foreground: #0f172a;
@@ -88,6 +89,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #0b1220;
   --foreground: #e2e8f0;
   --card: #131c2e;

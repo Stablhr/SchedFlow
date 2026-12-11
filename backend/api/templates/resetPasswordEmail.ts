@@ -6,7 +6,7 @@ type ResetPasswordEmailParams = {
 };
 
 export function resetPasswordEmailTemplate({
-  appName = 'your app name',
+  appName = 'SchedFlow',
   code,
   expiresMinutes,
   recipientName

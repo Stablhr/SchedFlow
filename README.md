@@ -152,7 +152,7 @@ Known limitations:
    npm run seed:demo
    ```
 
-   Creates the workspace "Northwind Studio" with manager `demo.manager@schedflow.test`, four employees (`demo.ana@`, `demo.ben@`, `demo.chloe@`, `demo.dev@schedflow.test`), two boards and 14 tasks in every status. Sign in with the password you set in `DEMO_PASSWORD`. If the demo data already exists it does nothing; run `npm run seed:demo -- --reset` to delete and recreate only the demo workspace and demo users.
+   Creates the workspace "Northwind Studio" with manager `demo.manager@schedflow.test`, four employees (`demo.ana@`, `demo.ben@`, `demo.chloe@`, `demo.dev@schedflow.test`), two boards and 14 tasks in every status. Sign in with the password you set in `DEMO_PASSWORD`. If the demo data already exists it does nothing; run `npm run seed:demo -- --reset` to delete and recreate only the demo workspace and demo users. `--reset` stops without deleting anything if a real (non-demo) user has joined or requested to join the demo workspace.
 
 6. **Run the tests**
 
@@ -161,7 +161,13 @@ Known limitations:
    npx jest -i --runTestsByPath tests/*.test.ts
    ```
 
-   `npm test` also works, but when the repo is inside a OneDrive folder plain `jest` can miss some test files, so use the command above. Frontend logic self-checks run with Node, from `frontend/`, for example `node lib/tasks/flags.check.ts` (others: `lib/tasks/time.check.ts`, `lib/tasks/fileRules.check.ts`, `lib/reports/csv.check.ts`, `lib/auth/redirects.check.ts`).
+   PowerShell and cmd don't expand the glob, so in PowerShell use:
+
+   ```powershell
+   npx jest -i --runTestsByPath (Get-ChildItem tests/*.test.ts).FullName
+   ```
+
+   `npm test` also works, but when the repo is inside a OneDrive folder plain `jest` can miss some test files, so use the command above. Frontend logic self-checks run with Node, from `frontend/`, for example `node lib/tasks/flags.check.ts` (others: `lib/tasks/time.check.ts`, `lib/tasks/fileRules.check.ts`, `lib/reports/csv.check.ts`, `lib/auth/redirects.check.ts`, `lib/theme/theme.check.ts`).
 
 ### Scripts
 
@@ -227,7 +233,7 @@ See `backend/api/routes/` for the exact paths.
 
 ### Deployment
 
-The frontend and backend deploy separately. The backend includes a `vercel.json`. Set `NEXT_PUBLIC_API_URL` (with `https://`) on the frontend. In production, set every backend variable from `backend/.env.example` in the hosting dashboard (leave `DEMO_PASSWORD` unset), with `COOKIE_SECURE=true`, `COOKIE_SAMESITE=none`, `RATE_LIMIT_ENABLED=true`, `CORS_ORIGINS` and `APP_URL` set to the frontend URL. Don't use `*` for `CORS_ORIGINS`; it doesn't work with cookies.
+The frontend and backend deploy separately. The backend includes a `vercel.json`. Set `NEXT_PUBLIC_API_URL` (with `https://`) on the frontend, and `NEXT_PUBLIC_SITE_URL` (the public frontend URL) so link-preview and icon URLs are absolute; empty falls back to `http://localhost:3000`. In production, set every backend variable from `backend/.env.example` in the hosting dashboard (leave `DEMO_PASSWORD` unset), with `COOKIE_SECURE=true`, `COOKIE_SAMESITE=none`, `RATE_LIMIT_ENABLED=true`, `CORS_ORIGINS` and `APP_URL` set to the frontend URL. Don't use `*` for `CORS_ORIGINS`; it doesn't work with cookies.
 
 ### Security notes
 

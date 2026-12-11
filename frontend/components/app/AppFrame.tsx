@@ -24,6 +24,18 @@ export default function AppFrame({
     if (!open && d.open) d.close();
   }, [open]);
 
+  // Native close event (Escape, backdrop, links, Close menu) resets the state so aria-expanded follows.
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return;
+    const onClose = () => {
+      setOpen(false);
+      menuBtn.current?.focus();
+    };
+    d.addEventListener('close', onClose);
+    return () => d.removeEventListener('close', onClose);
+  }, []);
+
   // Resizing up to lg hides the drawer; close it so the page isn't left inert.
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -55,11 +67,7 @@ export default function AppFrame({
         ref={dialogRef}
         id="app-drawer"
         aria-label="Menu"
-        className="m-0 h-full max-h-none w-72 max-w-[85vw] bg-sidebar p-0 text-sidebar-foreground backdrop:bg-foreground/40"
-        onClose={() => {
-          setOpen(false);
-          menuBtn.current?.focus();
-        }}
+        className="m-0 h-full max-h-none w-72 max-w-[85vw] bg-sidebar p-0 text-sidebar-foreground backdrop:bg-black/50"
       >
         {open && (
           <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">

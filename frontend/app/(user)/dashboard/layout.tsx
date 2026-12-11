@@ -69,7 +69,7 @@ export default function DashboardLayout({
         <div className="flex items-center justify-center py-6 px-4 border-b border-sidebar-border">
           <Image
             src="/assets/logo.png"
-            alt="App logo"
+            alt="SchedFlow"
             width={130}
             height={130}
             className="object-contain drop-shadow-lg"
