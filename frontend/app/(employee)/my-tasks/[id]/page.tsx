@@ -74,7 +74,8 @@ function MyTaskDetail() {
         throw e;
       }
     },
-    onError: () => setError(POPUP_ERROR)
+    onError: e =>
+      setError(getFriendlyErrorMessage(e, 'Unable to open this file.'))
   });
 
   if (detail.isLoading) {

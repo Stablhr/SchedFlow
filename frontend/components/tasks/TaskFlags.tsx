@@ -5,17 +5,18 @@ type FlagTask = {
   status: string;
   lastActivityAt?: string;
   selfAdded?: boolean;
+  archivedAt?: string | null;
 };
 
 const PILL = 'rounded-full px-2 py-0.5 text-xs';
 
 export function TaskFlags({task}: {task: FlagTask}) {
-  const stalled = task.lastActivityAt
+  const stalled = task.lastActivityAt && !task.archivedAt
     ? stalledDays({status: task.status, lastActivityAt: task.lastActivityAt})
     : null;
   return (
     <>
-      {isOverdue(task) && (
+      {!task.archivedAt && isOverdue(task) && (
         <span className={`${PILL} bg-destructive/10 font-medium text-destructive`}>
           Overdue
         </span>

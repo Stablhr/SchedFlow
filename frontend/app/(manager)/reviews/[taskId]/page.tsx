@@ -61,19 +61,21 @@ export default function ReviewSubmissionPage() {
     }
   });
   const openFile = useMutation({
-    mutationFn: async (v: {index: number; win: Window}) => {
+    mutationFn: async (v: {
+      submissionId: string;
+      index: number;
+      win: Window;
+    }) => {
       try {
-        const url = await myTaskApi.attachmentUrl(
-          detail.data!.submissions[0].id,
-          v.index
-        );
+        const url = await myTaskApi.attachmentUrl(v.submissionId, v.index);
         v.win.location.href = url;
       } catch (e) {
         v.win.close();
         throw e;
       }
     },
-    onError: () => setError(POPUP_ERROR)
+    onError: e =>
+      setError(getFriendlyErrorMessage(e, 'Unable to open this file.'))
   });
 
   if (detail.isLoading) {
@@ -149,7 +151,7 @@ export default function ReviewSubmissionPage() {
                         const win = window.open('', '_blank');
                         if (!win) return setError(POPUP_ERROR);
                         win.opener = null;
-                        openFile.mutate({index: i, win});
+                        openFile.mutate({submissionId: latest.id, index: i, win});
                       }}
                     >
                       {a.name}
