@@ -67,8 +67,13 @@ export default function TeamPage() {
           : getFriendlyErrorMessage(error, 'Unable to update this request.')
       ),
     // Refetch on both outcomes so a raced (404) request disappears.
-    onSettled: () =>
-      queryClient.invalidateQueries({queryKey: ['join-requests']})
+    onSettled: (_data, _error, {approve}) => {
+      queryClient.invalidateQueries({queryKey: ['join-requests']});
+      // An approval adds a member: refresh the list, setup steps and counters.
+      if (approve) {
+        for (const key of ['members', 'team', 'overview']) queryClient.invalidateQueries({queryKey: [key]});
+      }
+    }
   });
 
   const dashed = joinCode.data

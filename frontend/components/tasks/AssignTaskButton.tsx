@@ -23,6 +23,7 @@ function Inner() {
       <div className="flex flex-col items-end gap-1">
         <span
           role="link"
+          tabIndex={0}
           aria-disabled="true"
           aria-describedby={steps ? 'assign-hint' : undefined}
           className={buttonVariants({className: 'cursor-not-allowed opacity-50'})}
