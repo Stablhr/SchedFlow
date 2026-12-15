@@ -55,10 +55,13 @@ function ProductPreview() {
   );
 }
 
+// Each section fills the screen below the sticky header (3.5rem plus its 1px border).
+const FULL = 'min-h-[calc(100dvh-3.5rem-1px)] scroll-mt-14';
+
 export default function HomePage() {
   return (
     <>
-      <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 pt-16 pb-16 sm:pt-20 lg:grid-cols-2">
+      <section className={`mx-auto grid max-w-6xl grid-cols-1 content-center items-center gap-8 px-6 py-8 lg:grid-cols-2 lg:gap-12 ${FULL}`}>
         <div className="text-center lg:text-left">
           <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
             <ShieldCheck size={14} className="text-primary" aria-hidden="true" />
@@ -85,7 +88,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="how-it-works" className="border-t border-border bg-card/40 px-6 py-16">
+      <section id="how-it-works" className={`flex flex-col justify-center border-t border-border bg-card/40 px-6 py-12 ${FULL}`}>
         <div className="mx-auto max-w-6xl">
           <h2 className="text-center text-3xl font-bold tracking-tight">How it works</h2>
           <p className="mx-auto mt-3 max-w-xl text-center text-muted-foreground">
@@ -110,7 +113,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="privacy" className="border-t border-border px-6 py-16">
+      <section id="privacy" className={`flex flex-col justify-center border-t border-border px-6 py-12 ${FULL}`}>
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 lg:grid-cols-2">
           <div>
             <h2 className="text-3xl font-bold tracking-tight">Clarity, not surveillance</h2>
@@ -130,7 +133,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-t border-border px-6 py-16 text-center">
+      <div className={`flex flex-col border-t border-border ${FULL}`}>
+      <section className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Ready for a calmer week?</h2>
         <p className="mt-3 text-muted-foreground">Create a workspace and invite your team in minutes.</p>
         <Link href="/sign-up" className={`${buttonVariants({size: 'lg'})} mt-6`}>
@@ -144,6 +148,7 @@ export default function HomePage() {
           <span>© {new Date().getFullYear()} SchedFlow. A little clarity. A better flow.</span>
         </div>
       </footer>
+      </div>
     </>
   );
 }

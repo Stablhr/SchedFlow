@@ -67,17 +67,19 @@ export default function SignUpPage() {
   };
 
    return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight text-foreground">
+    <div className="flex min-h-0 flex-col gap-5">
+      <div className="shrink-0 space-y-1">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
           Create an account
         </h2>
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Set up your workspace or join your team.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
+        {/* Only the fields scroll; heading, Create Account and the sign-in link stay in view. */}
+        <div className="-mx-2 min-h-0 space-y-4 overflow-y-auto px-2 pb-2">
         <div className="space-y-2">
           <Label htmlFor="firstName">First Name</Label>
           <Input
@@ -213,11 +215,12 @@ export default function SignUpPage() {
           />
           <p id="confirm-hint" className="text-xs text-muted-foreground">Type your password again. Pasting is turned off.</p>
         </div>
+        </div>
 
+        <div className="shrink-0 space-y-3 border-t border-border pt-4">
         <Button
           type="submit"
           className="w-full"
-          size="lg"
           disabled={isSubmitting}
         >
           <UserPlus size={18} />
@@ -229,9 +232,10 @@ export default function SignUpPage() {
             {errorMessage}
           </div>
         )}
+        </div>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="shrink-0 text-center text-sm text-muted-foreground">
         Already have an account?{' '}
         <Link
           href="/sign-in"
