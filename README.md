@@ -194,7 +194,7 @@ SchedFlow/
 │   │   ├── (join)/             # Join a workspace by code
 │   │   ├── (manager)/          # Overview, boards, tasks, reviews, team, reports
 │   │   ├── (employee)/         # My tasks and submit work
-│   │   └── (user)/dashboard/   # Account page
+│   │   └── (user)/account/     # Account page
 │   ├── components/             # shadcn/ui and app components
 │   └── lib/                    # API client, hooks, providers, helpers and *.check.ts self-checks
 ├── backend/                    # Express API

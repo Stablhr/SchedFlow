@@ -82,9 +82,14 @@ export function SidebarContent({
           );
         })}
         <Link
-          href="/dashboard"
+          href="/account"
           onClick={onNavigate}
-          className="rounded-full px-4 py-2 text-sm font-medium text-sidebar-muted-foreground outline-none hover:bg-white/10 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          aria-current={pathname.startsWith('/account') ? 'page' : undefined}
+          className={`rounded-full px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${
+            pathname.startsWith('/account')
+              ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+              : 'text-sidebar-muted-foreground hover:bg-white/10 hover:text-sidebar-foreground'
+          }`}
         >
           Account
         </Link>

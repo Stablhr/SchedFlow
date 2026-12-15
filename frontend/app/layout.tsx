@@ -29,18 +29,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: {default: 'SchedFlow', template: '%s · SchedFlow'},
   description,
-  icons: {
-    icon: [
-      {url: '/assets/logo.png', type: 'image/png', sizes: '32x32'},
-      {url: '/assets/logo.png', type: 'image/png', sizes: '192x192'}
-    ],
-    apple: '/assets/logo.png'
-  },
   openGraph: {
     title: 'SchedFlow',
     description,
-    type: 'website',
-    images: [{url: '/assets/logo.png', width: 1200, height: 630, alt: 'SchedFlow'}]
+    type: 'website'
   }
 };
 
