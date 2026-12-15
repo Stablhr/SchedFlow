@@ -2,7 +2,7 @@
 
 import {Suspense, useState} from 'react';
 import Link from 'next/link';
-import {Eye, EyeOff, LogIn} from 'lucide-react';
+import {Eye, EyeOff, Lock, Mail} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
@@ -55,17 +55,17 @@ function SignIn() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h2>
-        <p className="text-sm text-muted-foreground">Sign in to your SchedFlow account.</p>
-      </div>
+    <div className="space-y-6">
+      <h2 className="text-3xl font-bold tracking-tight text-foreground">Sign in</h2>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">Email or Phone Number</Label>
+          <div className="relative">
+          <Mail size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="email"
+            className="h-11 pl-9"
             type="text"
             placeholder="you@example.com or 09xxxxxxxxx"
             value={email}
@@ -73,21 +73,16 @@ function SignIn() {
             disabled={isSubmitting}
             required
           />
+          </div>
         </div>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
-            <Link
-              href="/forgot-password"
-              className="text-sm text-primary hover:underline font-medium"
-            >
-              Forgot password?
-            </Link>
-          </div>
+          <Label htmlFor="password">Password</Label>
           <div className="relative">
+            <Lock size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="password"
+              className="h-11 pl-9 pr-10"
               type={showPassword ? 'text' : 'password'}
               placeholder="••••••••"
               value={password}
@@ -109,10 +104,10 @@ function SignIn() {
 
         <Button
           type="submit"
-          className="w-full"
+          size="lg"
+          className="h-11 w-full"
           disabled={isSubmitting}
         >
-          <LogIn size={18} />
           {isSubmitting ? 'Signing in...' : 'Sign In'}
         </Button>
 
@@ -123,15 +118,17 @@ function SignIn() {
         )}
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{' '}
-        <Link
-          href="/sign-up"
-          className="text-primary font-semibold hover:underline"
-        >
-          Sign up
+      <div className="space-y-1 text-sm">
+        <p className="text-muted-foreground">
+          Don&apos;t have an account?{' '}
+          <Link href="/sign-up" className="font-semibold text-foreground hover:underline">
+            Sign up
+          </Link>
+        </p>
+        <Link href="/forgot-password" className="inline-block text-foreground hover:underline">
+          Forgot password?
         </Link>
-      </p>
+      </div>
     </div>
   );
 }
