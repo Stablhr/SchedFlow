@@ -133,7 +133,7 @@ export function BoardPicker({boards, selectedId, onSelect}: Props) {
   // Empty state: no boards yet.
   if (boards.length === 0) {
     return (
-      <section className="surface-card space-y-4 p-6">
+      <section className="surface-card space-y-4 p-4 sm:p-6">
         <h2 className="text-xl font-semibold">Create your first board</h2>
         <BoardForm
           submitLabel="Create board"
@@ -195,7 +195,7 @@ export function BoardPicker({boards, selectedId, onSelect}: Props) {
       </div>
 
       {mode === 'new' && (
-        <section className="surface-card p-6">
+        <section className="surface-card p-4 sm:p-6">
           <BoardForm
             submitLabel="Create board"
             pending={create.isPending}
@@ -210,7 +210,7 @@ export function BoardPicker({boards, selectedId, onSelect}: Props) {
       )}
 
       {mode === 'settings' && selected && (
-        <section className="surface-card space-y-4 p-6">
+        <section className="surface-card space-y-4 p-4 sm:p-6">
           <BoardForm
             key={selected.id}
             initial={selected}

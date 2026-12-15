@@ -82,7 +82,7 @@ function AcceptInvite() {
   if (invalid) {
     return (
       <div className="space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
           This invite is no longer valid
         </h2>
         <p role="alert" className="text-muted-foreground">
@@ -129,7 +129,7 @@ function AcceptInvite() {
     return (
       <div className="space-y-6">
         <div className="space-y-2">
-          <h2 className="text-3xl font-bold tracking-tight">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Join {lookup.data.workspaceName} on SchedFlow
           </h2>
           <p className="text-muted-foreground">
@@ -192,7 +192,7 @@ function AcceptInvite() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Join {lookup.data.workspaceName} on SchedFlow
         </h2>
         <p className="text-muted-foreground">

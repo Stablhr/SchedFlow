@@ -20,7 +20,7 @@ function Counter({label, value, sub}: {label: string; value: number; sub?: strin
   return (
     <div className="surface-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 text-3xl font-bold tracking-tight">{value}</p>
+      <p className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{value}</p>
       {sub && <p className="mt-1 text-sm text-muted-foreground">{sub}</p>}
     </div>
   );
@@ -70,7 +70,7 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
         A simple view of work completed.
       </h1>
 
@@ -84,7 +84,7 @@ export default function ReportsPage() {
           >
             <ChevronLeft />
           </Button>
-          <p className="min-w-56 text-center text-sm font-medium">
+          <p className="text-center sm:min-w-56 text-sm font-medium">
             Week of {monthDay(range.from)} – {monthDay(sunday)},{' '}
             {sunday.getFullYear()}
           </p>
@@ -108,7 +108,7 @@ export default function ReportsPage() {
       </div>
 
       {report.isError ? (
-        <div role="alert" className="surface-card space-y-3 p-6 text-sm">
+        <div role="alert" className="surface-card space-y-3 p-4 sm:p-6 text-sm">
           <p className="text-destructive">
             {getFriendlyErrorMessage(report.error, 'Unable to load the report.')}
           </p>
@@ -134,7 +134,7 @@ export default function ReportsPage() {
           </section>
 
           <section
-            className="surface-card space-y-4 p-6"
+            className="surface-card space-y-4 p-4 sm:p-6"
             aria-labelledby="chart-h"
           >
             <h2 id="chart-h" className="text-xl font-semibold">
