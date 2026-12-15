@@ -54,7 +54,7 @@ A task moves through: Not started, In progress, Blocked (with a reason), Submitt
 - **Submit work:** a summary plus optional files (stored privately on Cloudinary) for the manager to review.
 
 **General**
-- **Appearance:** System, Light or Dark, chosen from the toggle at the bottom of the sidebar (and the phone menu). The choice is saved in the browser.
+- **Appearance:** System, Light or Dark, chosen in Account → Settings. The choice is saved in the browser, and System follows your device on every page.
 - **Works on phones:** the sidebar becomes a menu drawer on small screens.
 - **Clear error messages:** server errors are turned into plain messages the user can act on.
 

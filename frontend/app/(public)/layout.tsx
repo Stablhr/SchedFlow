@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import ThemeToggle from '@/components/app/ThemeToggle';
 import {buttonVariants} from '@/components/ui/button';
 
 export default function PublicLayout({children}: {children: React.ReactNode}) {
@@ -17,7 +16,6 @@ export default function PublicLayout({children}: {children: React.ReactNode}) {
             <a href="#privacy" className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground md:inline">
               Privacy
             </a>
-            <ThemeToggle hideLabelOnPhone className="border-input bg-card text-foreground focus-visible:ring-ring" />
             <Link
               href="/sign-in"
               className="text-sm text-muted-foreground transition-colors hover:text-foreground"
