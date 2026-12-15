@@ -63,14 +63,13 @@ function BoardForm({
         />
       </div>
       <div className="flex gap-2">
-        <Button type="submit" className="rounded-full" disabled={pending}>
+        <Button type="submit" disabled={pending}>
           {pending ? 'Saving...' : submitLabel}
         </Button>
         {onCancel && (
           <Button
             type="button"
             variant="outline"
-            className="rounded-full"
             onClick={onCancel}
           >
             Cancel
@@ -182,7 +181,7 @@ export function BoardPicker({boards, selectedId, onSelect}: Props) {
           <Button
             variant="outline"
             size="sm"
-            className="ml-auto rounded-full"
+            className="ml-auto"
             onClick={() => {
               setError(null);
               setConfirming(false);
@@ -229,7 +228,6 @@ export function BoardPicker({boards, selectedId, onSelect}: Props) {
               <Button
                 variant="destructive"
                 size="sm"
-                className="rounded-full"
                 disabled={archive.isPending}
                 onClick={() => {
                   setError(null);
@@ -241,7 +239,6 @@ export function BoardPicker({boards, selectedId, onSelect}: Props) {
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-full"
                 onClick={() => setConfirming(false)}
               >
                 Cancel
@@ -251,7 +248,6 @@ export function BoardPicker({boards, selectedId, onSelect}: Props) {
             <Button
               variant="outline"
               size="sm"
-              className="rounded-full"
               onClick={() => setConfirming(true)}
             >
               Archive board

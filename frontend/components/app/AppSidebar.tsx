@@ -118,7 +118,6 @@ export function SidebarContent({
               <div className="flex gap-2">
                 <Button
                   size="sm"
-                  className="rounded-full"
                   onClick={() => leave.mutate()}
                   disabled={leave.isPending}
                 >
@@ -127,7 +126,7 @@ export function SidebarContent({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="rounded-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
+                  className="border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
                   onClick={() => {
                     leave.reset();
                     setConfirming(false);
@@ -151,7 +150,7 @@ export function SidebarContent({
           ))}
         <Button
           variant="outline"
-          className="w-full rounded-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
+          className="w-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
           onClick={() => logout.mutate()}
           disabled={logout.isPending}
         >

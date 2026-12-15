@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {ChevronLeft, ChevronRight} from 'lucide-react';
+import {ChevronLeft, ChevronRight, Download} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {VerifiedChart} from '@/components/reports/VerifiedChart';
 import {reportApi, type Report} from '@/lib/api/reportApi';
@@ -103,6 +103,7 @@ export default function ReportsPage() {
           disabled={!data}
           onClick={() => data && downloadCsv(data, range.from)}
         >
+          <Download aria-hidden="true" />
           Export CSV
         </Button>
       </div>

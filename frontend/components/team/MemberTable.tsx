@@ -202,7 +202,6 @@ export function MemberTable() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="rounded-full"
                         disabled={change.isPending && change.variables?.id === m.id}
                         aria-label={`${m.status === 'active' ? 'Deactivate' : 'Reactivate'} ${m.name}`}
                         onClick={e => {
@@ -255,7 +254,6 @@ export function MemberTable() {
             <div className="flex justify-end gap-2">
               <Button
                 variant="outline"
-                className="rounded-full"
                 disabled={change.isPending}
                 onClick={closeConfirm}
               >
@@ -263,7 +261,6 @@ export function MemberTable() {
               </Button>
               <Button
                 variant="destructive"
-                className="rounded-full"
                 disabled={change.isPending}
                 onClick={() =>
                   change.mutate({id: confirming.id, activate: false})
