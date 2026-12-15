@@ -6,6 +6,15 @@ import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {getHomePath, safeNextPath} from '@/lib/auth/redirects';
 import Loading from '../loading';
 
+function LogoMark({className}: {className?: string}) {
+  return (
+    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={className}>
+      <path d="M24 3 45 44H34L24 23 14 44H3L24 3Z" fill="currentColor" />
+      <path d="M24 31 28 39H20L24 31Z" fill="#2563eb" />
+    </svg>
+  );
+}
+
 interface AuthLayoutProps {
   children: React.ReactNode;
 }
@@ -25,29 +34,46 @@ const AuthShell = ({children}: AuthLayoutProps) => {
   if (isLoading || isFetching) return <Loading />;
 
   return (
-    <div className="flex h-dvh overflow-hidden">
-      <div className="hidden bg-gradient-to-br from-primary to-blue-800 lg:flex lg:w-5/12">
-        <div className="flex flex-col justify-between p-12 text-primary-foreground">
-          <span className="text-2xl font-bold tracking-tight">SchedFlow</span>
-          <div>
-            <h1 className="mb-6 text-4xl font-bold">Less chasing. More clarity.</h1>
-            <div className="max-w-sm rounded-xl border border-primary-foreground/25 bg-primary-foreground/10 p-5">
-              <h2 className="font-semibold">Accountability without surveillance</h2>
-              <p className="mt-1 text-sm opacity-90">
-                SchedFlow tracks task activity, not online presence.
-              </p>
-            </div>
+    <div className="flex h-dvh overflow-hidden bg-background">
+      {/* The page never scrolls; pages taller than the screen (sign-up) scroll inside their own area. */}
+      <div className="flex h-full w-full flex-col items-center overflow-y-auto px-6 py-8 sm:px-10 lg:w-1/2">
+        <div className="my-auto flex max-h-full min-h-0 w-full max-w-sm flex-col">
+          <div className="mb-8 flex shrink-0 flex-col items-start gap-1">
+            <LogoMark className="size-9 text-foreground" />
+            <span className="text-lg font-semibold tracking-tight text-foreground">SchedFlow</span>
           </div>
+          <div className="flex min-h-0 flex-col overflow-y-auto">{children}</div>
         </div>
       </div>
 
-      {/* The page never scrolls; pages taller than the screen (sign-up) scroll inside their card. */}
-      <div className="flex h-full w-full flex-col items-center overflow-y-auto bg-background p-4 sm:p-8 lg:w-7/12">
-        <div className="my-auto flex max-h-full min-h-0 w-full max-w-sm flex-col">
-          <p className="mb-4 shrink-0 text-center text-xl font-bold tracking-tight text-foreground lg:hidden">
-            SchedFlow
-          </p>
-          <div className="surface-card flex min-h-0 flex-col overflow-y-auto p-6 sm:p-8">{children}</div>
+      <div className="hidden p-5 lg:block lg:w-1/2">
+        <div className="relative flex h-full flex-col justify-end overflow-hidden rounded-[2.5rem] bg-[#0b0d12] p-12 text-white ring-1 ring-white/10">
+          {/* Decorative: oversized mark and light streaks. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <LogoMark className="absolute left-1/2 top-[8%] size-72 -translate-x-1/2 text-white/[0.08]" />
+            <div className="absolute -right-10 top-0 h-[140%] w-3 origin-top rotate-[40deg] bg-gradient-to-b from-transparent via-white/25 to-transparent" />
+            <div className="absolute -right-2 top-10 h-[120%] w-1 origin-top rotate-[40deg] bg-gradient-to-b from-transparent via-primary/60 to-transparent" />
+          </div>
+
+          <div className="relative max-w-md">
+            <p className="text-sm font-medium text-white/70">SchedFlow</p>
+            <h1 className="mt-3 text-4xl font-bold tracking-tight">Welcome to SchedFlow</h1>
+            <p className="mt-4 text-sm leading-relaxed text-white/70">
+              Assign work, see progress and review submissions in one calm place, without watching
+              anyone&apos;s screen.
+            </p>
+          </div>
+
+          <div className="relative mt-10 max-w-lg rounded-[2rem] bg-white/10 p-8 backdrop-blur-sm">
+            {/* Notch in the top-right corner, filled with the panel colour. */}
+            <div aria-hidden="true" className="absolute -right-px -top-px h-16 w-24 rounded-bl-[2rem] bg-[#0b0d12]" />
+            <h2 className="max-w-[16rem] text-2xl font-semibold leading-snug">
+              Accountability without surveillance
+            </h2>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/75">
+              Only task updates are tracked. No screenshots, keystrokes or online status.
+            </p>
+          </div>
         </div>
       </div>
     </div>
