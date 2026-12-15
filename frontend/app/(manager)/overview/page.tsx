@@ -21,7 +21,8 @@ import PageHeader from '@/components/app/PageHeader';
 import AssignTaskButton from '@/components/tasks/AssignTaskButton';
 
 const MAX_ATTENTION = 8;
-const LINK = 'text-sm font-medium text-primary hover:underline';
+// Card actions: real buttons, 44px tall on phones.
+const LINK = buttonVariants({variant: 'ghost', size: 'sm', className: 'text-primary max-md:min-h-11'});
 
 function Counter({label, value, sub}: {label: string; value: number; sub?: string}) {
   return (

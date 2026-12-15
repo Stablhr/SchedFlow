@@ -31,7 +31,7 @@ type Props = {
 };
 
 export const fieldClass =
-  'w-full rounded-md border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50';
+  'min-h-10 max-md:min-h-11 w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50';
 
 export function TaskForm({
   initial,

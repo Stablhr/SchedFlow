@@ -55,7 +55,7 @@ export default function AppFrame({
           aria-expanded={open}
           aria-controls="app-drawer"
           onClick={() => setOpen(true)}
-          className="rounded-full p-2 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          className="inline-flex size-11 items-center justify-center rounded-full outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           <Menu size={22} aria-hidden="true" />
         </button>
@@ -75,7 +75,7 @@ export default function AppFrame({
               type="button"
               aria-label="Close menu"
               onClick={() => setOpen(false)}
-              className="self-end rounded-full p-2 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              className="inline-flex size-11 items-center justify-center self-end rounded-full outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
             >
               <X size={22} aria-hidden="true" />
             </button>

@@ -17,7 +17,7 @@ const CARD_CELL =
   'py-3 pr-4 max-md:p-0 max-md:before:block max-md:before:text-xs max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]';
 
 const selectClass =
-  'h-9 rounded-md border border-border bg-background px-3 text-sm';
+  'h-10 max-md:h-11 rounded-md border border-border bg-background px-3 text-sm';
 
 export function MemberTable() {
   const queryClient = useQueryClient();
@@ -111,7 +111,7 @@ export function MemberTable() {
           <Label htmlFor="member-search">Search by name</Label>
           <Input
             id="member-search"
-            className="h-9 w-56"
+            className="w-56"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />

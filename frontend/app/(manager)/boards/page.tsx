@@ -13,7 +13,7 @@ import PageHeader from '@/components/app/PageHeader';
 import AssignTaskButton from '@/components/tasks/AssignTaskButton';
 
 const selectClass =
-  'h-9 rounded-md border border-border bg-background px-3 text-sm';
+  'h-10 max-md:h-11 rounded-md border border-border bg-background px-3 text-sm';
 
 function BoardsContent() {
   const router = useRouter();
