@@ -47,7 +47,7 @@ const AuthShell = ({children}: AuthLayoutProps) => {
           <p className="mb-4 shrink-0 text-center text-xl font-bold tracking-tight text-foreground lg:hidden">
             SchedFlow
           </p>
-          <div className="surface-card flex min-h-0 flex-col p-6 sm:p-8">{children}</div>
+          <div className="surface-card flex min-h-0 flex-col overflow-y-auto p-6 sm:p-8">{children}</div>
         </div>
       </div>
     </div>

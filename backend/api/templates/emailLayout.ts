@@ -46,7 +46,7 @@ export function emailLayout({
     <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f4f9;">
       <tr><td align="center" style="padding:32px 16px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
           <tr><td style="background:${BRAND};background-image:linear-gradient(135deg,${BRAND},#1e40af);padding:24px 32px;">
             <div style="font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-0.3px;">${escapeHtml(appName)}</div>
             <div style="margin-top:2px;font-size:13px;color:#dbeafe;">A little clarity. A better flow.</div>
