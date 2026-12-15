@@ -10,7 +10,7 @@ const COLUMNS: {title: string; statuses: TaskStatus[]}[] = [
 
 export function Kanban({tasks}: {tasks: TaskSummary[]}) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       {COLUMNS.map(col => {
         const items = tasks.filter(t => col.statuses.includes(t.status));
         return (

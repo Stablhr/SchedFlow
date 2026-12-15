@@ -18,7 +18,7 @@ export default function ReviewsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">Ready to review</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Ready to review</h1>
 
       {reviews.isLoading && (
         <p className="text-sm text-muted-foreground">Loading...</p>

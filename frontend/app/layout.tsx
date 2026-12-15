@@ -22,7 +22,8 @@ const geistMono = Geist_Mono({
 const description = 'Assign work, track progress and review submissions in one calm place.';
 
 // Runs before paint. Duplicates lib/theme/theme.ts resolveTheme (kept inline so there is no flash).
-const themeScript = `try{var s=localStorage.getItem('schedflow-theme');var d=s==='dark'||(s!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark')}catch(e){}`;
+// Applies the saved theme before paint, and keeps "System" following the OS on every page.
+const themeScript = `try{var m=matchMedia('(prefers-color-scheme: dark)');var a=function(){var s=localStorage.getItem('schedflow-theme');document.documentElement.classList.toggle('dark',s==='dark'||(s!=='light'&&m.matches))};a();m.addEventListener('change',a)}catch(e){}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),

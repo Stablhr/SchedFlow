@@ -21,7 +21,7 @@ function Counter({label, value, sub}: {label: string; value: number; sub?: strin
   return (
     <div className="surface-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 text-3xl font-bold tracking-tight">{value}</p>
+      <p className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{value}</p>
       {sub && <p className="mt-1 text-sm text-muted-foreground">{sub}</p>}
     </div>
   );
@@ -38,10 +38,10 @@ export default function OverviewPage() {
   if (overview.isError) {
     return (
       <div className="space-y-4">
-        <h1 className="text-3xl font-bold tracking-tight">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Your team, in the flow.
         </h1>
-        <div role="alert" className="surface-card space-y-3 p-6 text-sm">
+        <div role="alert" className="surface-card space-y-3 p-4 sm:p-6 text-sm">
           <p className="text-destructive">
             {getFriendlyErrorMessage(overview.error, 'Unable to load the overview.')}
           </p>
@@ -74,7 +74,7 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
         Your team, in the flow.
       </h1>
 
@@ -99,7 +99,7 @@ export default function OverviewPage() {
           </section>
 
           <section
-            className="surface-card space-y-4 p-6"
+            className="surface-card space-y-4 p-4 sm:p-6"
             aria-labelledby="attention-h"
           >
             <div className="flex items-center justify-between gap-3">
@@ -144,7 +144,7 @@ export default function OverviewPage() {
       )}
 
       <section
-        className="surface-card space-y-4 p-6"
+        className="surface-card space-y-4 p-4 sm:p-6"
         aria-labelledby="ready-h"
       >
         <h2 id="ready-h" className="text-xl font-semibold">
@@ -196,7 +196,7 @@ export default function OverviewPage() {
 
       {data && (
         <section
-          className="surface-card space-y-4 p-6"
+          className="surface-card space-y-4 p-4 sm:p-6"
           aria-labelledby="pulse-h"
         >
           <div className="flex items-center justify-between gap-3">
@@ -215,7 +215,7 @@ export default function OverviewPage() {
               </Link>
             </p>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.members.map(m => (
                 <li
                   key={m.userId}

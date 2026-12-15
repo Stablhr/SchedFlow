@@ -1,12 +1,10 @@
 'use client';
 
 import {Suspense, useEffect} from 'react';
-import Image from 'next/image';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {getHomePath, safeNextPath} from '@/lib/auth/redirects';
 import Loading from '../loading';
-import ThemeToggle from '@/components/app/ThemeToggle';
 
 interface AuthLayoutProps {
   children: React.ReactNode;
@@ -28,17 +26,8 @@ const AuthShell = ({children}: AuthLayoutProps) => {
 
   return (
     <div className="flex min-h-screen">
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <Image
-          src="/assets/auth_img2.JPG"
-          loading="eager"
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover"
-          width={800}
-          height={1200}
-        />
-        <div className="absolute inset-0 bg-primary/78" />
-        <div className="relative z-10 flex flex-col justify-between p-12 text-primary-foreground">
+      <div className="hidden bg-gradient-to-br from-primary to-blue-800 lg:flex lg:w-5/12">
+        <div className="flex flex-col justify-between p-12 text-primary-foreground">
           <span className="text-2xl font-bold tracking-tight">SchedFlow</span>
           <div>
             <h1 className="mb-6 text-4xl font-bold">Less chasing. More clarity.</h1>
@@ -52,15 +41,12 @@ const AuthShell = ({children}: AuthLayoutProps) => {
         </div>
       </div>
 
-      <div className="flex w-full lg:w-1/2 items-center justify-center p-6 sm:p-12 bg-background">
-        <div className="w-full max-w-md">
-          <div className="mb-6 flex justify-end">
-            <ThemeToggle className="border-input bg-card text-foreground focus-visible:ring-ring" />
-          </div>
-          <p className="mb-8 text-xl font-bold tracking-tight text-foreground lg:hidden">
+      <div className="flex w-full items-center justify-center bg-background p-4 sm:p-8 lg:w-7/12">
+        <div className="w-full max-w-sm">
+          <p className="mb-4 text-center text-xl font-bold tracking-tight text-foreground lg:hidden">
             SchedFlow
           </p>
-          {children}
+          <div className="surface-card p-6 sm:p-8">{children}</div>
         </div>
       </div>
     </div>

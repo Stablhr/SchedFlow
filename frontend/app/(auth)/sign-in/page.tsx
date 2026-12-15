@@ -55,17 +55,10 @@ function SignIn() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight text-foreground">
-          Welcome back
-        </h2>
-        <p className="text-muted-foreground">
-          Sign in to your account to continue
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Your account determines your role and access.
-        </p>
+    <div className="space-y-5">
+      <div className="space-y-1">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h2>
+        <p className="text-sm text-muted-foreground">Sign in to your SchedFlow account.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -106,6 +99,7 @@ function SignIn() {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               disabled={isSubmitting}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -116,7 +110,6 @@ function SignIn() {
         <Button
           type="submit"
           className="w-full"
-          size="lg"
           disabled={isSubmitting}
         >
           <LogIn size={18} />
@@ -124,7 +117,7 @@ function SignIn() {
         </Button>
 
         {errorMessage && (
-          <div className="rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive">
+          <div role="alert" className="rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive">
             {errorMessage}
           </div>
         )}

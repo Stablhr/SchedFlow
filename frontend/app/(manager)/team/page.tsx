@@ -123,18 +123,18 @@ export default function TeamPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
         A team view, not a check-in.
       </h1>
 
       <MemberTable />
 
-      <section className="surface-card space-y-4 p-6" aria-labelledby="invite-h">
+      <section className="surface-card space-y-4 p-4 sm:p-6" aria-labelledby="invite-h">
         <h2 id="invite-h" className="text-xl font-semibold">
           Invite member
         </h2>
         <form onSubmit={onSubmit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="invite-first">First name</Label>
               <Input
@@ -196,7 +196,7 @@ export default function TeamPage() {
         </form>
       </section>
 
-      <section className="surface-card space-y-4 p-6" aria-labelledby="pending-h">
+      <section className="surface-card space-y-4 p-4 sm:p-6" aria-labelledby="pending-h">
         <h2 id="pending-h" className="text-xl font-semibold">
           Pending invites
         </h2>
@@ -273,7 +273,7 @@ export default function TeamPage() {
         )}
       </section>
 
-      <section className="surface-card space-y-4 p-6" aria-labelledby="code-h">
+      <section className="surface-card space-y-4 p-4 sm:p-6" aria-labelledby="code-h">
         <h2 id="code-h" className="text-xl font-semibold">
           Join code
         </h2>
@@ -349,7 +349,7 @@ export default function TeamPage() {
         )}
       </section>
 
-      <section className="surface-card space-y-4 p-6" aria-labelledby="requests-h">
+      <section className="surface-card space-y-4 p-4 sm:p-6" aria-labelledby="requests-h">
         <h2 id="requests-h" className="text-xl font-semibold">
           Join requests
         </h2>

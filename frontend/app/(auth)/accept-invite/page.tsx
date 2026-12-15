@@ -10,16 +10,8 @@ import {inviteApi} from '@/lib/api/inviteApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {meQueryKey, useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
-
-// Mirrors the backend password rules and the kit's friendly messages.
-function getPasswordRuleError(p: string) {
-  if (p.length < 8) return 'Password must be at least 8 characters.';
-  if (!/[A-Z]/.test(p)) return 'Password must contain at least one uppercase letter.';
-  if (!/[a-z]/.test(p)) return 'Password must contain at least one lowercase letter.';
-  if (!/\d/.test(p)) return 'Password must contain at least one digit.';
-  if (!/[^A-Za-z0-9]/.test(p)) return 'Password must contain at least one special character.';
-  return null;
-}
+import {getPasswordRuleError} from '@/lib/auth/password';
+import PasswordRequirements from '@/components/auth/PasswordRequirements';
 
 function AcceptInvite() {
   const router = useRouter();
@@ -90,7 +82,7 @@ function AcceptInvite() {
   if (invalid) {
     return (
       <div className="space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
           This invite is no longer valid
         </h2>
         <p role="alert" className="text-muted-foreground">
@@ -137,7 +129,7 @@ function AcceptInvite() {
     return (
       <div className="space-y-6">
         <div className="space-y-2">
-          <h2 className="text-3xl font-bold tracking-tight">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Join {lookup.data.workspaceName} on SchedFlow
           </h2>
           <p className="text-muted-foreground">
@@ -200,7 +192,7 @@ function AcceptInvite() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Join {lookup.data.workspaceName} on SchedFlow
         </h2>
         <p className="text-muted-foreground">
@@ -221,8 +213,10 @@ function AcceptInvite() {
             value={password}
             onChange={e => setPassword(e.target.value)}
             disabled={accept.isPending}
+            aria-describedby="password-rules"
             required
           />
+          <PasswordRequirements id="password-rules" password={password} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="confirmPassword">Confirm Password</Label>
@@ -233,8 +227,12 @@ function AcceptInvite() {
             value={confirmPassword}
             onChange={e => setConfirmPassword(e.target.value)}
             disabled={accept.isPending}
+            onPaste={e => e.preventDefault()}
+            onDrop={e => e.preventDefault()}
+            aria-describedby="confirm-hint"
             required
           />
+          <p id="confirm-hint" className="text-xs text-muted-foreground">Type your password again. Pasting is turned off.</p>
         </div>
         <Button
           type="submit"

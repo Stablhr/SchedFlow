@@ -10,7 +10,6 @@ import {LogOut} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {meQueryKey, useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
-import ThemeToggle from '@/components/app/ThemeToggle';
 
 const links = {
   manager: [
@@ -92,7 +91,6 @@ export function SidebarContent({
       </nav>
 
       <div className="mt-auto space-y-3">
-        <ThemeToggle className="border-sidebar-foreground/40 bg-sidebar text-sidebar-foreground focus-visible:ring-sidebar-ring" />
         <p className="text-xs text-sidebar-muted-foreground">
           Clarity, not surveillance. Only task updates are tracked. No
           screenshots or keystrokes.

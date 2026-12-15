@@ -11,6 +11,11 @@ import {memberApi, type TeamMember} from '@/lib/api/memberApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {relativeTime} from '@/lib/tasks/time';
 
+// Below md each row becomes a card: header row hidden, each cell shows its column name.
+// Explicit roles keep table semantics, since display overrides drop them in Safari.
+const CARD_CELL =
+  'py-3 pr-4 max-md:p-0 max-md:before:block max-md:before:text-xs max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]';
+
 const selectClass =
   'h-9 rounded-md border border-border bg-background px-3 text-sm';
 
@@ -77,7 +82,7 @@ export function MemberTable() {
   );
 
   return (
-    <section className="surface-card space-y-4 p-6" aria-labelledby="members-h">
+    <section className="surface-card space-y-4 p-4 sm:p-6" aria-labelledby="members-h">
       <h2
         id="members-h"
         ref={headingRef}
@@ -135,26 +140,26 @@ export function MemberTable() {
         </p>
       )}
       {rows.length > 0 && (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-2 pr-4 font-medium">Team member</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Current task</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Progress</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Status</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Last task activity</th>
-                <th scope="col" className="py-2 font-medium">
+        <div className="relative">
+          <table role="table" className="w-full text-left text-sm max-md:block">
+            <thead role="rowgroup" className="text-muted-foreground max-md:sr-only">
+              <tr role="row">
+                <th role="columnheader" scope="col" className="py-2 pr-4 font-medium">Team member</th>
+                <th role="columnheader" scope="col" className="py-2 pr-4 font-medium">Current task</th>
+                <th role="columnheader" scope="col" className="py-2 pr-4 font-medium">Progress</th>
+                <th role="columnheader" scope="col" className="py-2 pr-4 font-medium">Status</th>
+                <th role="columnheader" scope="col" className="py-2 pr-4 font-medium">Last task activity</th>
+                <th role="columnheader" scope="col" className="py-2 font-medium">
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border max-md:block">
               {rows.map(m => {
                 const t = m.currentTask;
                 return (
-                  <tr key={m.id} className="align-top">
-                    <th scope="row" className="py-3 pr-4 text-left font-normal">
+                  <tr key={m.id} role="row" className="align-top max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-2 max-md:py-3">
+                    <th role="rowheader" scope="row" className="py-3 pr-4 text-left font-normal max-md:col-span-2 max-md:p-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{m.name}</span>
                         {m.status === 'deactivated' && (
@@ -168,7 +173,7 @@ export function MemberTable() {
                         {m.activeTaskCount === 1 ? 'active task' : 'active tasks'}
                       </p>
                     </th>
-                    <td className="py-3 pr-4">
+                    <td role="cell" data-label="Current task" className={CARD_CELL}>
                       {t ? (
                         <Link
                           href={`/tasks/${t.id}`}
@@ -180,20 +185,20 @@ export function MemberTable() {
                         'No open tasks'
                       )}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td role="cell" data-label="Progress" className={CARD_CELL}>
                       {t && t.progress.total > 0
                         ? `${t.progress.done}/${t.progress.total}`
                         : '—'}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td role="cell" data-label="Status" className={CARD_CELL}>
                       {t ? (STATUS_LABEL[t.status] ?? t.status) : '—'}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td role="cell" data-label="Last task activity" className={CARD_CELL}>
                       {m.lastActivityAt
                         ? relativeTime(m.lastActivityAt)
                         : 'No task activity yet'}
                     </td>
-                    <td className="py-3">
+                    <td role="cell" className="py-3 max-md:col-span-2 max-md:p-0">
                       <Button
                         variant="outline"
                         size="sm"

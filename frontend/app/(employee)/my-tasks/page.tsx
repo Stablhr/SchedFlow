@@ -33,9 +33,9 @@ export default function MyTasksPage() {
 
   return (
     <div className="space-y-6">
-      <div className="surface-card flex flex-wrap items-start justify-between gap-4 p-8">
+      <div className="surface-card flex flex-wrap items-start justify-between gap-4 p-5 sm:p-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             A little focus goes a long way.
           </h1>
           <p className="mt-2 text-muted-foreground">
