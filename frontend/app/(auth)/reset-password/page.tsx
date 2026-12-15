@@ -9,6 +9,8 @@ import {Label} from '@/components/ui/label';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {resetPassword} from '@/lib/api/authApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import {getPasswordRuleError} from '@/lib/auth/password';
+import PasswordRequirements from '@/components/auth/PasswordRequirements';
 
 export default function ResetPasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -26,8 +28,9 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     if (isSubmitting) return;
 
-    if (password.length < 8) {
-      setErrorMessage('Password must be at least 8 characters.');
+    const ruleError = getPasswordRuleError(password);
+    if (ruleError) {
+      setErrorMessage(ruleError);
       return;
     }
 
@@ -76,17 +79,21 @@ export default function ResetPasswordPage() {
               value={password}
               onChange={e => setPassword(e.target.value)}
               disabled={isSubmitting}
+              autoComplete="new-password"
+              aria-describedby="password-rules"
               required
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               disabled={isSubmitting}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
+          <PasswordRequirements id="password-rules" password={password} />
         </div>
 
         <div className="space-y-2">
@@ -98,8 +105,13 @@ export default function ResetPasswordPage() {
             value={confirmPassword}
             onChange={e => setConfirmPassword(e.target.value)}
             disabled={isSubmitting}
+            autoComplete="new-password"
+            onPaste={e => e.preventDefault()}
+            onDrop={e => e.preventDefault()}
+            aria-describedby="confirm-hint"
             required
           />
+          <p id="confirm-hint" className="text-xs text-muted-foreground">Type your password again. Pasting is turned off.</p>
         </div>
 
         <Button
