@@ -19,6 +19,7 @@ import {excerpt} from '@/lib/tasks/text';
 import {formatAt} from '@/components/tasks/TaskHistory';
 import PageHeader from '@/components/app/PageHeader';
 import AssignTaskButton from '@/components/tasks/AssignTaskButton';
+import {SkeletonCounters, SkeletonRows} from '@/components/app/Skeletons';
 
 const MAX_ATTENTION = 8;
 // Card actions: real buttons, 44px tall on phones.
@@ -87,7 +88,7 @@ export default function OverviewPage() {
       {steps && !steps.complete && <GetStarted steps={steps} />}
 
       {overview.isLoading && (
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <SkeletonCounters />
       )}
 
       {data && (
@@ -163,7 +164,7 @@ export default function OverviewPage() {
             {getFriendlyErrorMessage(reviews.error, 'Unable to load reviews.')}
           </p>
         ) : reviews.isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading...</p>
+          <SkeletonRows count={1} />
         ) : !latest ? (
           <p className="text-sm text-muted-foreground">
             Nothing to review right now.

@@ -11,6 +11,7 @@ import {buildCsv} from '@/lib/reports/csv';
 import {lastWeekRange, weekRange} from '@/lib/tasks/time';
 import PageHeader from '@/components/app/PageHeader';
 import AssignTaskButton from '@/components/tasks/AssignTaskButton';
+import {SkeletonCards, SkeletonCounters} from '@/components/app/Skeletons';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) =>
@@ -118,7 +119,7 @@ export default function ReportsPage() {
           </Button>
         </div>
       ) : !data ? (
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <div className="space-y-6"><SkeletonCounters count={3} /><SkeletonCards count={1} className="md:grid-cols-1 xl:grid-cols-1" /></div>
       ) : (
         <>
           <section

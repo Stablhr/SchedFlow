@@ -12,6 +12,7 @@ import {meQueryKey, useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
 import {getPasswordRuleError} from '@/lib/auth/password';
 import PasswordRequirements from '@/components/auth/PasswordRequirements';
+import {SkeletonForm} from '@/components/app/Skeletons';
 
 function AcceptInvite() {
   const router = useRouter();
@@ -113,10 +114,10 @@ function AcceptInvite() {
     );
   }
 
-  if (!lookup.data) return <p className="text-muted-foreground">Loading...</p>;
+  if (!lookup.data) return <SkeletonForm />;
 
   if (lookup.data.hasAccount) {
-    if (me.isLoading) return <p className="text-muted-foreground">Loading...</p>;
+    if (me.isLoading) return <SkeletonForm />;
     const myEmail = me.data?.user.type === 'user' ? me.data.user.email : null;
     const signedIn = me.data !== undefined;
     const sameAccount =

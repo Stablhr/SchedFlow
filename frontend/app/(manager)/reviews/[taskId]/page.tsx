@@ -17,6 +17,7 @@ import {taskApi} from '@/lib/api/taskApi';
 import {reviewApi} from '@/lib/api/reviewApi';
 import {myTaskApi} from '@/lib/api/myTaskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import {SkeletonDetail} from '@/components/app/Skeletons';
 
 const POPUP_ERROR =
   "Couldn't open the file. Allow pop-ups for this site and try again.";
@@ -79,7 +80,7 @@ export default function ReviewSubmissionPage() {
   });
 
   if (detail.isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading...</p>;
+    return <SkeletonDetail />;
   }
   if (!detail.data) {
     const notFound =

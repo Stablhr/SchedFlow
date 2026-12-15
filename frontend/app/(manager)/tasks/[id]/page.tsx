@@ -17,6 +17,7 @@ import {
 import {memberApi} from '@/lib/api/memberApi';
 import {taskApi} from '@/lib/api/taskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import {SkeletonDetail} from '@/components/app/Skeletons';
 
 export default function TaskDetailPage() {
   const id = useParams<{id: string}>().id;
@@ -75,7 +76,7 @@ export default function TaskDetailPage() {
   });
 
   if (detail.isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading...</p>;
+    return <SkeletonDetail />;
   }
   if (!task || !detail.data) {
     const notFound =

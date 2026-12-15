@@ -17,6 +17,7 @@ import {SubmitWorkSheet} from '@/components/tasks/SubmitWorkSheet';
 import {myTaskApi, type MyTaskStatus} from '@/lib/api/myTaskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {TaskFlags} from '@/components/tasks/TaskFlags';
+import {SkeletonDetail} from '@/components/app/Skeletons';
 
 const POPUP_ERROR =
   "Couldn't open the file. Allow pop-ups for this site and try again.";
@@ -80,7 +81,7 @@ function MyTaskDetail() {
   });
 
   if (detail.isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading...</p>;
+    return <SkeletonDetail />;
   }
   if (!detail.data) {
     const notFound = (detail.error as {status?: number} | null)?.status === 404;
