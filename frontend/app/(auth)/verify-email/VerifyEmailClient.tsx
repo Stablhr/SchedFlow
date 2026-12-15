@@ -97,14 +97,17 @@ export default function VerifyEmailClient() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight text-foreground">
+      <div className="space-y-1">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
           {isResetMode ? 'Check your email' : 'Verify your email'}
         </h2>
-        <p className="text-muted-foreground">
-          {isResetMode
-            ? `Enter the 6-digit code we sent to ${emailFromQuery} to reset your password.`
-            : 'Enter the 6-digit code we sent to your email address.'}
+        <p className="text-sm text-muted-foreground">
+          We sent a 6-digit code to{' '}
+          <span className="font-medium text-foreground">{emailFromQuery || 'your email'}</span>.{' '}
+          {isResetMode ? 'Enter it to reset your password.' : 'Enter it to finish creating your account.'}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          The code expires in 10 minutes. Can&apos;t find it? Check your spam folder or resend it below.
         </p>
       </div>
 
