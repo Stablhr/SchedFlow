@@ -8,6 +8,10 @@ import {formatDue} from '@/components/boards/TaskCard';
 import {TaskFlags} from '@/components/tasks/TaskFlags';
 import {overviewApi} from '@/lib/api/overviewApi';
 import {reviewApi} from '@/lib/api/reviewApi';
+import {boardApi} from '@/lib/api/boardApi';
+import {memberApi} from '@/lib/api/memberApi';
+import {getSetupSteps} from '@/lib/onboarding/setup';
+import GetStarted from '@/components/overview/GetStarted';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {attentionRank, isOverdue} from '@/lib/tasks/flags';
 import {lastWeekRange, relativeTime} from '@/lib/tasks/time';
@@ -36,6 +40,9 @@ export default function OverviewPage() {
     queryFn: () => overviewApi.get(range.from, range.to)
   });
   const reviews = useQuery({queryKey: ['reviews'], queryFn: reviewApi.list});
+  const boards = useQuery({queryKey: ['boards'], queryFn: boardApi.list});
+  const members = useQuery({queryKey: ['members'], queryFn: memberApi.list});
+  const steps = getSetupSteps({boards: boards.data, members: members.data});
 
   if (overview.isError) {
     return (
@@ -75,6 +82,8 @@ export default function OverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Overview" subtitle="Your team, in the flow." action={<AssignTaskButton />} />
+
+      {steps && !steps.complete && <GetStarted steps={steps} />}
 
       {overview.isLoading && (
         <p className="text-sm text-muted-foreground">Loading...</p>
