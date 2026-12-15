@@ -10,6 +10,8 @@ import {MemberTable} from '@/components/team/MemberTable';
 import {inviteApi} from '@/lib/api/inviteApi';
 import {workspaceApi} from '@/lib/api/workspaceApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import PageHeader from '@/components/app/PageHeader';
+import AssignTaskButton from '@/components/tasks/AssignTaskButton';
 
 export default function TeamPage() {
   const queryClient = useQueryClient();
@@ -123,9 +125,7 @@ export default function TeamPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        A team view, not a check-in.
-      </h1>
+      <PageHeader title="Team" subtitle="A team view, not a check-in." action={<AssignTaskButton />} />
 
       <MemberTable />
 

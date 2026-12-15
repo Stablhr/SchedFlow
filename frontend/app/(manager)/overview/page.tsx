@@ -13,6 +13,8 @@ import {attentionRank, isOverdue} from '@/lib/tasks/flags';
 import {lastWeekRange, relativeTime} from '@/lib/tasks/time';
 import {excerpt} from '@/lib/tasks/text';
 import {formatAt} from '@/components/tasks/TaskHistory';
+import PageHeader from '@/components/app/PageHeader';
+import AssignTaskButton from '@/components/tasks/AssignTaskButton';
 
 const MAX_ATTENTION = 8;
 const LINK = 'text-sm font-medium text-primary hover:underline';
@@ -38,9 +40,7 @@ export default function OverviewPage() {
   if (overview.isError) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Your team, in the flow.
-        </h1>
+        <PageHeader title="Overview" subtitle="Your team, in the flow." action={<AssignTaskButton />} />
         <div role="alert" className="surface-card space-y-3 p-4 sm:p-6 text-sm">
           <p className="text-destructive">
             {getFriendlyErrorMessage(overview.error, 'Unable to load the overview.')}
@@ -74,9 +74,7 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        Your team, in the flow.
-      </h1>
+      <PageHeader title="Overview" subtitle="Your team, in the flow." action={<AssignTaskButton />} />
 
       {overview.isLoading && (
         <p className="text-sm text-muted-foreground">Loading...</p>

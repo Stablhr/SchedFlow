@@ -8,6 +8,8 @@ import {formatAt} from '@/components/tasks/TaskHistory';
 import {reviewApi} from '@/lib/api/reviewApi';
 import {excerpt} from '@/lib/tasks/text';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import PageHeader from '@/components/app/PageHeader';
+import AssignTaskButton from '@/components/tasks/AssignTaskButton';
 
 export default function ReviewsPage() {
   const reviews = useQuery({
@@ -18,7 +20,7 @@ export default function ReviewsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Ready to review</h1>
+      <PageHeader title="Reviews" subtitle="Ready to review" action={<AssignTaskButton />} />
 
       {reviews.isLoading && (
         <p className="text-sm text-muted-foreground">Loading...</p>
