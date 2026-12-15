@@ -164,7 +164,7 @@ export function SidebarContent({
 
 export default function AppSidebar({role}: {role: AppRole}) {
   return (
-    <aside className="hidden w-64 shrink-0 flex-col gap-6 rounded-3xl bg-sidebar p-6 text-sidebar-foreground shadow-[0_8px_30px_rgb(15_23_42/0.08)] lg:flex">
+    <aside className="hidden min-h-0 w-64 shrink-0 flex-col overflow-hidden gap-6 rounded-3xl bg-sidebar p-6 text-sidebar-foreground shadow-[0_8px_30px_rgb(15_23_42/0.08)] lg:flex">
       <SidebarContent role={role} />
     </aside>
   );
