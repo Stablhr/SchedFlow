@@ -9,6 +9,7 @@ import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {TaskFlags} from '@/components/tasks/TaskFlags';
 import {isOverdue, sortNextSteps} from '@/lib/tasks/flags';
 import PageHeader from '@/components/app/PageHeader';
+import {SkeletonCards} from '@/components/app/Skeletons';
 
 export default function MyTasksPage() {
   const tasks = useQuery({
@@ -58,7 +59,7 @@ export default function MyTasksPage() {
       <section className="space-y-3">
         <h2 className="font-semibold">Your next steps</h2>
         {tasks.isLoading && (
-          <p className="text-sm text-muted-foreground">Loading...</p>
+          <SkeletonCards />
         )}
         {tasks.error && (
           <p role="alert" className="text-sm text-destructive">

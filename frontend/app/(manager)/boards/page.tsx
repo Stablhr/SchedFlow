@@ -11,6 +11,7 @@ import {taskApi} from '@/lib/api/taskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import PageHeader from '@/components/app/PageHeader';
 import AssignTaskButton from '@/components/tasks/AssignTaskButton';
+import {SkeletonCards} from '@/components/app/Skeletons';
 
 const selectClass =
   'h-10 max-md:h-11 rounded-md border border-border bg-background px-3 text-sm';
@@ -55,7 +56,7 @@ function BoardsContent() {
       <PageHeader title="Boards" subtitle="Make progress visible." action={<AssignTaskButton />} />
 
       {boards.isLoading && (
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <SkeletonCards count={3} />
       )}
       {boards.isError && (
         <p role="alert" className="text-sm text-destructive">
@@ -104,7 +105,7 @@ function BoardsContent() {
             </label>
           </div>
           {tasks.isLoading && (
-            <p className="text-sm text-muted-foreground">Loading...</p>
+            <SkeletonCards count={3} />
           )}
           {tasks.isError && (
             <p role="alert" className="text-sm text-destructive">

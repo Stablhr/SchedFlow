@@ -10,6 +10,7 @@ import {STATUS_LABEL} from '@/components/tasks/TaskHistory';
 import {memberApi, type TeamMember} from '@/lib/api/memberApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {relativeTime} from '@/lib/tasks/time';
+import {SkeletonRows} from '@/components/app/Skeletons';
 
 // Below md each row becomes a card: header row hidden, each cell shows its column name.
 // Explicit roles keep table semantics, since display overrides drop them in Safari.
@@ -119,7 +120,7 @@ export function MemberTable() {
       </div>
 
       {team.isLoading && (
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <SkeletonRows count={4} action />
       )}
       {team.isError && (
         <div role="alert" className="space-y-3 text-sm">

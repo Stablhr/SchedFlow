@@ -10,6 +10,7 @@ import {excerpt} from '@/lib/tasks/text';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import PageHeader from '@/components/app/PageHeader';
 import AssignTaskButton from '@/components/tasks/AssignTaskButton';
+import {SkeletonCards} from '@/components/app/Skeletons';
 
 export default function ReviewsPage() {
   const reviews = useQuery({
@@ -23,7 +24,7 @@ export default function ReviewsPage() {
       <PageHeader title="Reviews" subtitle="Ready to review" action={<AssignTaskButton />} />
 
       {reviews.isLoading && (
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <SkeletonCards />
       )}
       {reviews.isError && (
         <p role="alert" className="text-sm text-destructive">

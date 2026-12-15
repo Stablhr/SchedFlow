@@ -12,6 +12,7 @@ import {workspaceApi} from '@/lib/api/workspaceApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import PageHeader from '@/components/app/PageHeader';
 import AssignTaskButton from '@/components/tasks/AssignTaskButton';
+import {SkeletonRows} from '@/components/app/Skeletons';
 
 export default function TeamPage() {
   const queryClient = useQueryClient();
@@ -206,7 +207,7 @@ export default function TeamPage() {
               <p className="text-sm text-muted-foreground">People enter it on the Join page, then you approve them below.</p>
             </div>
             {joinCode.isLoading && (
-              <p className="text-sm text-muted-foreground">Loading...</p>
+              <SkeletonRows count={1} />
             )}
             {joinCode.isError && (
               <p role="alert" className="text-sm text-destructive">
@@ -282,7 +283,7 @@ export default function TeamPage() {
           Pending invites
         </h2>
         {pending.isLoading && (
-          <p className="text-sm text-muted-foreground">Loading...</p>
+          <SkeletonRows count={2} action />
         )}
         {pending.isError && (
           <p role="alert" className="text-sm text-destructive">
@@ -356,7 +357,7 @@ export default function TeamPage() {
           Join requests
         </h2>
         {requests.isLoading && (
-          <p className="text-sm text-muted-foreground">Loading...</p>
+          <SkeletonRows count={2} action />
         )}
         {requests.isError && (
           <p role="alert" className="text-sm text-destructive">
