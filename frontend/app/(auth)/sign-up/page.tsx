@@ -79,7 +79,7 @@ export default function SignUpPage() {
 
       <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
         {/* Only the fields scroll; heading, Create Account and the sign-in link stay in view. */}
-        <div className="-mx-2 min-h-0 space-y-4 overflow-y-auto px-2 pb-2">
+        <div className="no-scrollbar relative -mx-2 min-h-0 space-y-4 overflow-x-hidden overflow-y-auto px-2 pb-2">
         <div className="space-y-2">
           <Label htmlFor="firstName">First Name</Label>
           <Input

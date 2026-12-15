@@ -34,15 +34,15 @@ const AuthShell = ({children}: AuthLayoutProps) => {
   if (isLoading || isFetching) return <Loading />;
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-background">
-      {/* The page never scrolls; pages taller than the screen (sign-up) scroll inside their own area. */}
-      <div className="flex h-full w-full flex-col items-center overflow-y-auto px-6 py-8 sm:px-10 lg:w-1/2">
+    <div className="relative flex h-dvh overflow-hidden bg-background">
+      {/* The page never scrolls; a form taller than the screen scrolls only vertically, inside the form area. */}
+      <div className="flex h-full w-full flex-col items-center overflow-hidden px-6 py-8 sm:px-10 lg:w-1/2">
         <div className="my-auto flex max-h-full min-h-0 w-full max-w-sm flex-col">
           <div className="mb-8 flex shrink-0 flex-col items-start gap-1">
             <LogoMark className="size-9 text-foreground" />
             <span className="text-lg font-semibold tracking-tight text-foreground">SchedFlow</span>
           </div>
-          <div className="flex min-h-0 flex-col overflow-y-auto">{children}</div>
+          <div className="no-scrollbar flex min-h-0 flex-col overflow-x-hidden overflow-y-auto">{children}</div>
         </div>
       </div>
 

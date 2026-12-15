@@ -145,3 +145,11 @@
     @apply rounded-xl bg-card text-card-foreground shadow-[0_8px_30px_rgb(15_23_42/0.08)] dark:shadow-[0_8px_30px_rgb(0_0_0/0.35)];
   }
 }
+
+/* Scrolls normally (wheel, touch, keyboard) without showing a scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
