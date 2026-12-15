@@ -179,7 +179,7 @@ export default function JoinPage() {
 
       <div className="flex gap-4">
         <Link
-          href="/dashboard"
+          href="/account"
           className="text-sm font-semibold text-primary hover:underline"
         >
           Account settings

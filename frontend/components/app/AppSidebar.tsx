@@ -82,9 +82,14 @@ export function SidebarContent({
           );
         })}
         <Link
-          href="/dashboard"
+          href="/account"
           onClick={onNavigate}
-          className="rounded-full px-4 py-2 text-sm font-medium text-sidebar-muted-foreground outline-none hover:bg-white/10 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          aria-current={pathname.startsWith('/account') ? 'page' : undefined}
+          className={`rounded-full px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring ${
+            pathname.startsWith('/account')
+              ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+              : 'text-sidebar-muted-foreground hover:bg-white/10 hover:text-sidebar-foreground'
+          }`}
         >
           Account
         </Link>
@@ -113,7 +118,6 @@ export function SidebarContent({
               <div className="flex gap-2">
                 <Button
                   size="sm"
-                  className="rounded-full"
                   onClick={() => leave.mutate()}
                   disabled={leave.isPending}
                 >
@@ -122,7 +126,7 @@ export function SidebarContent({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="rounded-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
+                  className="border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
                   onClick={() => {
                     leave.reset();
                     setConfirming(false);
@@ -146,7 +150,7 @@ export function SidebarContent({
           ))}
         <Button
           variant="outline"
-          className="w-full rounded-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
+          className="w-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
           onClick={() => logout.mutate()}
           disabled={logout.isPending}
         >

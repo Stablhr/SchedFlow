@@ -2,13 +2,15 @@
 
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {ChevronLeft, ChevronRight} from 'lucide-react';
+import {ChevronLeft, ChevronRight, Download} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {VerifiedChart} from '@/components/reports/VerifiedChart';
 import {reportApi, type Report} from '@/lib/api/reportApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {buildCsv} from '@/lib/reports/csv';
 import {lastWeekRange, weekRange} from '@/lib/tasks/time';
+import PageHeader from '@/components/app/PageHeader';
+import AssignTaskButton from '@/components/tasks/AssignTaskButton';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) =>
@@ -70,9 +72,7 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        A simple view of work completed.
-      </h1>
+      <PageHeader title="Reports" subtitle="A simple view of work completed." action={<AssignTaskButton />} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -103,6 +103,7 @@ export default function ReportsPage() {
           disabled={!data}
           onClick={() => data && downloadCsv(data, range.from)}
         >
+          <Download aria-hidden="true" />
           Export CSV
         </Button>
       </div>

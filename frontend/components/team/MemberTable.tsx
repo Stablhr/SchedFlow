@@ -17,7 +17,7 @@ const CARD_CELL =
   'py-3 pr-4 max-md:p-0 max-md:before:block max-md:before:text-xs max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]';
 
 const selectClass =
-  'h-9 rounded-md border border-border bg-background px-3 text-sm';
+  'h-10 max-md:h-11 rounded-md border border-border bg-background px-3 text-sm';
 
 export function MemberTable() {
   const queryClient = useQueryClient();
@@ -111,7 +111,7 @@ export function MemberTable() {
           <Label htmlFor="member-search">Search by name</Label>
           <Input
             id="member-search"
-            className="h-9 w-56"
+            className="w-56"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -202,7 +202,6 @@ export function MemberTable() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="rounded-full"
                         disabled={change.isPending && change.variables?.id === m.id}
                         aria-label={`${m.status === 'active' ? 'Deactivate' : 'Reactivate'} ${m.name}`}
                         onClick={e => {
@@ -255,7 +254,6 @@ export function MemberTable() {
             <div className="flex justify-end gap-2">
               <Button
                 variant="outline"
-                className="rounded-full"
                 disabled={change.isPending}
                 onClick={closeConfirm}
               >
@@ -263,7 +261,6 @@ export function MemberTable() {
               </Button>
               <Button
                 variant="destructive"
-                className="rounded-full"
                 disabled={change.isPending}
                 onClick={() =>
                   change.mutate({id: confirming.id, activate: false})

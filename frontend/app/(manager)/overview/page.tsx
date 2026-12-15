@@ -8,14 +8,21 @@ import {formatDue} from '@/components/boards/TaskCard';
 import {TaskFlags} from '@/components/tasks/TaskFlags';
 import {overviewApi} from '@/lib/api/overviewApi';
 import {reviewApi} from '@/lib/api/reviewApi';
+import {boardApi} from '@/lib/api/boardApi';
+import {memberApi} from '@/lib/api/memberApi';
+import {getSetupSteps} from '@/lib/onboarding/setup';
+import GetStarted from '@/components/overview/GetStarted';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {attentionRank, isOverdue} from '@/lib/tasks/flags';
 import {lastWeekRange, relativeTime} from '@/lib/tasks/time';
 import {excerpt} from '@/lib/tasks/text';
 import {formatAt} from '@/components/tasks/TaskHistory';
+import PageHeader from '@/components/app/PageHeader';
+import AssignTaskButton from '@/components/tasks/AssignTaskButton';
 
 const MAX_ATTENTION = 8;
-const LINK = 'text-sm font-medium text-primary hover:underline';
+// Card actions: real buttons, 44px tall on phones.
+const LINK = buttonVariants({variant: 'ghost', size: 'sm', className: 'text-primary max-md:min-h-11'});
 
 function Counter({label, value, sub}: {label: string; value: number; sub?: string}) {
   return (
@@ -34,13 +41,14 @@ export default function OverviewPage() {
     queryFn: () => overviewApi.get(range.from, range.to)
   });
   const reviews = useQuery({queryKey: ['reviews'], queryFn: reviewApi.list});
+  const boards = useQuery({queryKey: ['boards'], queryFn: boardApi.list});
+  const members = useQuery({queryKey: ['members'], queryFn: memberApi.list});
+  const steps = getSetupSteps({boards: boards.data, members: members.data});
 
   if (overview.isError) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Your team, in the flow.
-        </h1>
+        <PageHeader title="Overview" subtitle="Your team, in the flow." action={<AssignTaskButton />} />
         <div role="alert" className="surface-card space-y-3 p-4 sm:p-6 text-sm">
           <p className="text-destructive">
             {getFriendlyErrorMessage(overview.error, 'Unable to load the overview.')}
@@ -74,9 +82,9 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        Your team, in the flow.
-      </h1>
+      <PageHeader title="Overview" subtitle="Your team, in the flow." action={<AssignTaskButton />} />
+
+      {steps && !steps.complete && <GetStarted steps={steps} />}
 
       {overview.isLoading && (
         <p className="text-sm text-muted-foreground">Loading...</p>

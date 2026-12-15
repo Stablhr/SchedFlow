@@ -9,9 +9,11 @@ import {boardApi} from '@/lib/api/boardApi';
 import {memberApi} from '@/lib/api/memberApi';
 import {taskApi} from '@/lib/api/taskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import PageHeader from '@/components/app/PageHeader';
+import AssignTaskButton from '@/components/tasks/AssignTaskButton';
 
 const selectClass =
-  'h-9 rounded-md border border-border bg-background px-3 text-sm';
+  'h-10 max-md:h-11 rounded-md border border-border bg-background px-3 text-sm';
 
 function BoardsContent() {
   const router = useRouter();
@@ -50,9 +52,7 @@ function BoardsContent() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        Make progress visible.
-      </h1>
+      <PageHeader title="Boards" subtitle="Make progress visible." action={<AssignTaskButton />} />
 
       {boards.isLoading && (
         <p className="text-sm text-muted-foreground">Loading...</p>

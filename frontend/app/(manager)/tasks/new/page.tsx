@@ -9,6 +9,7 @@ import {boardApi} from '@/lib/api/boardApi';
 import {memberApi} from '@/lib/api/memberApi';
 import {taskApi} from '@/lib/api/taskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import PageHeader from '@/components/app/PageHeader';
 
 function NewTaskContent() {
   const router = useRouter();
@@ -36,9 +37,7 @@ function NewTaskContent() {
   const noBoards = boards.data?.length === 0;
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        Give good work a clear start.
-      </h1>
+      <PageHeader title="Assign task" subtitle="Give good work a clear start." />
       {loadError && (
         <p role="alert" className="text-sm text-destructive">
           {getFriendlyErrorMessage(loadError, 'Unable to load the form.')}

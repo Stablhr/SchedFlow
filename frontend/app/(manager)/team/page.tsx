@@ -10,6 +10,8 @@ import {MemberTable} from '@/components/team/MemberTable';
 import {inviteApi} from '@/lib/api/inviteApi';
 import {workspaceApi} from '@/lib/api/workspaceApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import PageHeader from '@/components/app/PageHeader';
+import AssignTaskButton from '@/components/tasks/AssignTaskButton';
 
 export default function TeamPage() {
   const queryClient = useQueryClient();
@@ -65,8 +67,13 @@ export default function TeamPage() {
           : getFriendlyErrorMessage(error, 'Unable to update this request.')
       ),
     // Refetch on both outcomes so a raced (404) request disappears.
-    onSettled: () =>
-      queryClient.invalidateQueries({queryKey: ['join-requests']})
+    onSettled: (_data, _error, {approve}) => {
+      queryClient.invalidateQueries({queryKey: ['join-requests']});
+      // An approval adds a member: refresh the list, setup steps and counters.
+      if (approve) {
+        for (const key of ['members', 'team', 'overview']) queryClient.invalidateQueries({queryKey: [key]});
+      }
+    }
   });
 
   const dashed = joinCode.data
@@ -123,78 +130,152 @@ export default function TeamPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        A team view, not a check-in.
-      </h1>
+      <PageHeader title="Team" subtitle="A team view, not a check-in." action={<AssignTaskButton />} />
+
+      <section className="surface-card space-y-5 p-4 sm:p-6" aria-labelledby="add-people-h">
+        <h2 id="add-people-h" className="text-xl font-semibold">
+          Add people
+        </h2>
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-0 md:divide-x">
+          <div className="space-y-4 md:pr-8" role="group" aria-labelledby="invite-h">
+            <h3 id="invite-h" className="font-semibold">Invite by email</h3>
+            <form onSubmit={onSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="invite-first">First name</Label>
+                  <Input
+                    id="invite-first"
+                    value={firstName}
+                    onChange={e => {
+                      setFirstName(e.target.value);
+                      setFormError(null);
+                    }}
+                    disabled={create.isPending}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="invite-last">Last name</Label>
+                  <Input
+                    id="invite-last"
+                    value={lastName}
+                    onChange={e => {
+                      setLastName(e.target.value);
+                      setFormError(null);
+                    }}
+                    disabled={create.isPending}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="invite-email">Email</Label>
+                <Input
+                  id="invite-email"
+                  type="email"
+                  value={email}
+                  onChange={e => {
+                    setEmail(e.target.value);
+                    setFormError(null);
+                  }}
+                  disabled={create.isPending}
+                  required
+                />
+              </div>
+              <Button
+                type="submit"
+                size="lg"
+                disabled={create.isPending}
+              >
+                <UserPlus size={18} />
+                {create.isPending ? 'Sending...' : 'Send invite'}
+              </Button>
+              {formError && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive"
+                >
+                  {formError}
+                </div>
+              )}
+            </form>
+          </div>
+          <div className="space-y-4 max-md:border-t max-md:pt-6 md:pl-8" role="group" aria-labelledby="code-h">
+            <div>
+              <h3 id="code-h" className="font-semibold">Share your join code</h3>
+              <p className="text-sm text-muted-foreground">People enter it on the Join page, then you approve them below.</p>
+            </div>
+            {joinCode.isLoading && (
+              <p className="text-sm text-muted-foreground">Loading...</p>
+            )}
+            {joinCode.isError && (
+              <p role="alert" className="text-sm text-destructive">
+                {getFriendlyErrorMessage(joinCode.error, 'Unable to load the join code.')}
+              </p>
+            )}
+            {joinCode.data && (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="select-all font-mono text-3xl font-bold tracking-widest">
+                  {dashed}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={copy}
+                >
+                  <Copy size={16} />
+                  Copy
+                </Button>
+                <span aria-live="polite" className="text-sm text-muted-foreground">
+                  {copied ? 'Copied' : ''}
+                </span>
+              </div>
+            )}
+            {confirmReset ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm">
+                  Anyone with the old code can no longer use it.
+                </span>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={reset.isPending}
+                  onClick={() => reset.mutate()}
+                >
+                  Confirm
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={reset.isPending}
+                  onClick={() => setConfirmReset(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!joinCode.data}
+                onClick={() => {
+                  setCodeError(null);
+                  setConfirmReset(true);
+                }}
+              >
+                Reset code
+              </Button>
+            )}
+            {codeError && (
+              <p role="alert" className="text-sm text-destructive">
+                {codeError}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
 
       <MemberTable />
-
-      <section className="surface-card space-y-4 p-4 sm:p-6" aria-labelledby="invite-h">
-        <h2 id="invite-h" className="text-xl font-semibold">
-          Invite member
-        </h2>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="invite-first">First name</Label>
-              <Input
-                id="invite-first"
-                value={firstName}
-                onChange={e => {
-                  setFirstName(e.target.value);
-                  setFormError(null);
-                }}
-                disabled={create.isPending}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="invite-last">Last name</Label>
-              <Input
-                id="invite-last"
-                value={lastName}
-                onChange={e => {
-                  setLastName(e.target.value);
-                  setFormError(null);
-                }}
-                disabled={create.isPending}
-                required
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="invite-email">Email</Label>
-            <Input
-              id="invite-email"
-              type="email"
-              value={email}
-              onChange={e => {
-                setEmail(e.target.value);
-                setFormError(null);
-              }}
-              disabled={create.isPending}
-              required
-            />
-          </div>
-          <Button
-            type="submit"
-            size="lg"
-            className="rounded-full"
-            disabled={create.isPending}
-          >
-            <UserPlus size={18} />
-            {create.isPending ? 'Sending...' : 'Send invite'}
-          </Button>
-          {formError && (
-            <div
-              role="alert"
-              className="rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive"
-            >
-              {formError}
-            </div>
-          )}
-        </form>
-      </section>
 
       <section className="surface-card space-y-4 p-4 sm:p-6" aria-labelledby="pending-h">
         <h2 id="pending-h" className="text-xl font-semibold">
@@ -232,7 +313,6 @@ export default function TeamPage() {
                   <Button
                     variant="destructive"
                     size="sm"
-                    className="rounded-full"
                     disabled={revoke.isPending}
                     onClick={() => {
                       setListError(null);
@@ -244,7 +324,6 @@ export default function TeamPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="rounded-full"
                     onClick={() => {
                       setConfirmId(null);
                       setListError(null);
@@ -257,7 +336,6 @@ export default function TeamPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="rounded-full"
                   onClick={() => setConfirmId(invite.id)}
                 >
                   Revoke
@@ -269,82 +347,6 @@ export default function TeamPage() {
         {listError && (
           <p role="alert" className="text-sm text-destructive">
             {listError}
-          </p>
-        )}
-      </section>
-
-      <section className="surface-card space-y-4 p-4 sm:p-6" aria-labelledby="code-h">
-        <h2 id="code-h" className="text-xl font-semibold">
-          Join code
-        </h2>
-        {joinCode.isLoading && (
-          <p className="text-sm text-muted-foreground">Loading...</p>
-        )}
-        {joinCode.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            {getFriendlyErrorMessage(joinCode.error, 'Unable to load the join code.')}
-          </p>
-        )}
-        {joinCode.data && (
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="select-all font-mono text-4xl font-bold tracking-widest">
-              {dashed}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="rounded-full"
-              onClick={copy}
-            >
-              <Copy size={16} />
-              Copy
-            </Button>
-            <span aria-live="polite" className="text-sm text-muted-foreground">
-              {copied ? 'Copied' : ''}
-            </span>
-          </div>
-        )}
-        {confirmReset ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm">
-              Anyone with the old code can no longer use it.
-            </span>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="rounded-full"
-              disabled={reset.isPending}
-              onClick={() => reset.mutate()}
-            >
-              Confirm
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="rounded-full"
-              disabled={reset.isPending}
-              onClick={() => setConfirmReset(false)}
-            >
-              Cancel
-            </Button>
-          </div>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-full"
-            disabled={!joinCode.data}
-            onClick={() => {
-              setCodeError(null);
-              setConfirmReset(true);
-            }}
-          >
-            Reset code
-          </Button>
-        )}
-        {codeError && (
-          <p role="alert" className="text-sm text-destructive">
-            {codeError}
           </p>
         )}
       </section>
@@ -382,7 +384,6 @@ export default function TeamPage() {
               <div className="flex items-center gap-2">
                 <Button
                   size="sm"
-                  className="rounded-full"
                   disabled={decide.isPending && decide.variables?.userId === r.userId}
                   onClick={() => decide.mutate({userId: r.userId, approve: true})}
                 >
@@ -391,7 +392,6 @@ export default function TeamPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="rounded-full"
                   disabled={decide.isPending && decide.variables?.userId === r.userId}
                   onClick={() => decide.mutate({userId: r.userId, approve: false})}
                 >

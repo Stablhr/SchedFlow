@@ -8,6 +8,7 @@ import {myTaskApi} from '@/lib/api/myTaskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {TaskFlags} from '@/components/tasks/TaskFlags';
 import {isOverdue, sortNextSteps} from '@/lib/tasks/flags';
+import PageHeader from '@/components/app/PageHeader';
 
 export default function MyTasksPage() {
   const tasks = useQuery({
@@ -33,19 +34,15 @@ export default function MyTasksPage() {
 
   return (
     <div className="space-y-6">
-      <div className="surface-card flex flex-wrap items-start justify-between gap-4 p-5 sm:p-8">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            A little focus goes a long way.
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            Your work. Shared visibility.
-          </p>
-        </div>
-        <Link href="/my-tasks/new" className={buttonVariants()}>
-          Add task for myself
-        </Link>
-      </div>
+      <PageHeader
+        title="My tasks"
+        subtitle="A little focus goes a long way."
+        action={
+          <Link href="/my-tasks/new" className={buttonVariants()}>
+            Add task for myself
+          </Link>
+        }
+      />
 
       <div className="flex flex-wrap gap-2">
         {chips.map(c => (

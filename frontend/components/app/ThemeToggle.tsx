@@ -32,7 +32,7 @@ export default function ThemeToggle({className = ''}: {className?: string}) {
           localStorage.setItem(THEME_KEY, next);
           apply(next);
         }}
-        className={`rounded-full border px-3 py-1 outline-none focus-visible:ring-2 ${className}`}
+        className={`min-h-10 max-md:min-h-11 rounded-md border px-3 py-1 outline-none focus-visible:ring-2 ${className}`}
       >
         <option value="system">System</option>
         <option value="light">Light</option>

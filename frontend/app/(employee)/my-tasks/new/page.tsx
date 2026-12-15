@@ -7,6 +7,7 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {TaskForm} from '@/components/tasks/TaskForm';
 import {myTaskApi} from '@/lib/api/myTaskApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import PageHeader from '@/components/app/PageHeader';
 
 export default function NewMyTaskPage() {
   const router = useRouter();
@@ -30,9 +31,7 @@ export default function NewMyTaskPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        Add task for myself
-      </h1>
+      <PageHeader title="New task" />
       {boards.error && (
         <p role="alert" className="text-sm text-destructive">
           {getFriendlyErrorMessage(boards.error, 'Unable to load the form.')}

@@ -104,7 +104,6 @@ function AcceptInvite() {
           {getFriendlyErrorMessage(lookup.error, 'Unable to load this invite.')}
         </p>
         <Button
-          className="rounded-full"
           disabled={lookup.isFetching}
           onClick={() => lookup.refetch()}
         >
@@ -141,7 +140,7 @@ function AcceptInvite() {
         {sameAccount ? (
           <Button
             size="lg"
-            className="w-full rounded-full"
+            className="w-full"
             disabled={join.isPending}
             onClick={() => {
               setErrorMessage(null);
@@ -161,7 +160,7 @@ function AcceptInvite() {
             <Button
               variant="outline"
               size="lg"
-              className="w-full rounded-full"
+              className="w-full"
               disabled={logout.isPending}
               onClick={() => logout.mutate()}
             >
@@ -171,7 +170,7 @@ function AcceptInvite() {
         ) : (
           <Button
             size="lg"
-            className="w-full rounded-full"
+            className="w-full"
             onClick={() => router.push(signInHref)}
           >
             Sign in to join
@@ -237,7 +236,7 @@ function AcceptInvite() {
         <Button
           type="submit"
           size="lg"
-          className="w-full rounded-full"
+          className="w-full"
           disabled={accept.isPending}
         >
           {accept.isPending ? 'Joining...' : 'Join workspace'}

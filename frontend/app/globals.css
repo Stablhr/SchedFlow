@@ -75,7 +75,7 @@
   --chart-3: #3b82f6;
   --chart-4: #2563eb;
   --chart-5: #1e40af;
-  --radius: 1.25rem;
+  --radius: 0.75rem;
   --sidebar: #0f172a;
   --sidebar-foreground: #f1f5f9;
   --sidebar-muted-foreground: #94a3b8;
@@ -142,6 +142,6 @@
 @layer utilities {
   /* Reference-UI card: white, large radius, soft shadow */
   .surface-card {
-    @apply rounded-3xl bg-card text-card-foreground shadow-[0_8px_30px_rgb(15_23_42/0.08)] dark:shadow-[0_8px_30px_rgb(0_0_0/0.35)];
+    @apply rounded-xl bg-card text-card-foreground shadow-[0_8px_30px_rgb(15_23_42/0.08)] dark:shadow-[0_8px_30px_rgb(0_0_0/0.35)];
   }
 }
